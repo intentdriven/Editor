@@ -1,0 +1,100 @@
+# The checks a change must pass, run on every pull request and on main.
+#
+# These are the seven commands AGENTS.md lists, split into three jobs that run
+# side by side. No secret, no token and no `secrets.*` reference appears in
+# this file, and nothing here publishes anything.
+#
+# Actions are pinned by full commit SHA and downloaded tools by version and
+# SHA-256, so a moved tag or a replaced file cannot change what runs here.
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  editor:
+    name: editor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CARGO_AUDIT_VERSION: 0.23.0
+      CARGO_AUDIT_SHA256: 4f01c74ed84b2dffd0b1d37012a62cdf2a92c96e25bdf8eec7fcc0d4d3eb7811
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: install cargo-audit
+        run: |
+          name="cargo-audit-x86_64-unknown-linux-musl-v${CARGO_AUDIT_VERSION}"
+          curl --proto '=https' --tlsv1.2 -sSfL --retry 3 -o "$RUNNER_TEMP/audit.tgz" \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit%2Fv${CARGO_AUDIT_VERSION}/${name}.tgz"
+          echo "${CARGO_AUDIT_SHA256}  $RUNNER_TEMP/audit.tgz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/audit.tgz" -C "$RUNNER_TEMP/bin" --strip-components=1 "${name}/cargo-audit"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build
+
+  # macOS, because the picture conversion uses Apple's frameworks and is
+  # compiled out everywhere else.
+  shell:
+    name: shell
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      RUST_VERSION: 1.101.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install Rust
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component clippy,rustfmt
+          rustup default "$RUST_VERSION"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: shell-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_VERSION }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+      # The shell embeds the built frontend, so the folder has to exist. The
+      # editor job checks its real contents.
+      - name: stand in for the built frontend
+        run: mkdir -p dist && echo '<!doctype html>' > dist/index.html
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+      - run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+
+  docs:
+    name: docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      ABCD_VERSION: 0.19.3
+      ABCD_SHA256: d71169fd339653394d5d7fbbd2881be1ca7193f4474c9d251e5e2cf6c4a75f5c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install abcd
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSfL --retry 3 -o "$RUNNER_TEMP/abcd" \
+            "https://github.com/intentdriven/abcd/releases/download/v${ABCD_VERSION}/abcd-linux-amd64"
+          echo "${ABCD_SHA256}  $RUNNER_TEMP/abcd" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/abcd"
+      - run: '"$RUNNER_TEMP/abcd" lint docs'
