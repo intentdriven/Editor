@@ -1,23 +1,23 @@
 <div align="center">
   <img src=".github/assets/editor.png" width="116" height="116" alt="Ink, a black and white cat with a red bow tie">
-  <h1>abcd/Editor</h1>
+  <h1>Towncat</h1>
   <p><strong>Write the words. Keep the Markdown.</strong></p>
   <!-- web:tagline -->
   <p>A lightweight text editor for abcd-managed repositories.</p>
   <!-- /web:tagline -->
-  <p><a href="https://intentdriven.sh/Editor/">Project page</a> · <a href="#example">Try a note</a> · <a href="#native-preview">Native preview</a> · <a href="#presentations">Presentations</a> · <a href="docs/README.md">Documentation</a></p>
+  <p><a href="https://intentdriven.sh/Towncat/">Project page</a> · <a href="#example">Try a note</a> · <a href="#native-preview">Native preview</a> · <a href="#presentations">Presentations</a> · <a href="docs/README.md">Documentation</a></p>
 </div>
 
 <!-- web:intro -->
 
-Editor is a lightweight text editor for Mac and iPad. It also allows you to
+Towncat is a lightweight text editor for Mac and iPad. It also allows you to
 keep track of abcd-managed repositories.
 
 <!-- /web:intro -->
 
 ## Example
 
-![The harbour note in abcd/Editor on Mac, with the outline on the left and formatting controls below the page](.github/assets/harbour.png)
+![The harbour note in Towncat on Mac, with the outline on the left and formatting controls below the page](.github/assets/harbour.png)
 
 Paste this note into a new Markdown document.
 
@@ -58,7 +58,7 @@ The separate presentation editor turns the same Markdown into an article or
 a slide deck. Clone the public repository to explore the examples.
 
 ```sh
-git clone https://github.com/intentdriven/Editor.git
+git clone https://github.com/intentdriven/Towncat.git
 ```
 
 Start with [Your first talk](docs/tutorial-your-first-talk.md) or
