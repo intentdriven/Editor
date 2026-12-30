@@ -55,7 +55,9 @@ project, see [Test on iPhone and iPad](docs/how-to/test-editor-on-iphone-and-ipa
 ## Presentations
 
 The separate presentation editor turns the same Markdown into an article or
-a slide deck. Clone the public repository to explore the examples.
+a slide deck. It is Towncat 0.5.0, and it is experimental: the native app is
+planned to replace it as 0.6.0. Clone the public repository to explore the
+examples.
 
 ```sh
 git clone https://github.com/intentdriven/Towncat.git

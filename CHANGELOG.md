@@ -27,6 +27,7 @@ cites the record it reports.
 
 ### Security
 
+- `markdown-it` moves past three advisories about crafted Markdown that makes it very slow. (iss-2612302059194659)
 - `rustls` and eight further Rust packages move to versions past their published advisories. (iss-2609150804136997, iss-2612302102248483)
 - The seven checks run on every pull request, and the workflow that verifies the published site runs for the first time. (iss-2612302057235416)
 
