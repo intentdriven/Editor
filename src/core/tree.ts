@@ -230,12 +230,24 @@ export interface Chapter {
   /** Definitions by label; an inline note's label is the number it was given. */
   readonly footnotes: Readonly<Record<string, FootnoteDefinition>>;
   /**
-   * The one-based lines holding a variant mark that is attached to nothing.
+   * Where a variant mark may not hold what its author meant it to.
    *
-   * What such a mark was meant to hide is still in the tree, for everyone, so
-   * a publish refuses the chapter rather than guess what it was.
+   * What it was meant to hide is then still in the tree, for everyone, so a
+   * publish refuses the chapter rather than guess what it was.
    */
-  readonly strayMarks?: readonly number[];
+  readonly markFaults?: readonly MarkFault[];
+}
+
+/** One place a variant mark went wrong. */
+export interface MarkFault {
+  /** The one-based line to look at. */
+  readonly line: number;
+  /**
+   * `loose`: the mark on this line is attached to nothing. `open`: the div
+   * opened here is never closed, and is marked or has a marked div in it. `close`: the `:::`
+   * on this line closes no div, so a marked one above may end too early.
+   */
+  readonly kind: "loose" | "open" | "close";
 }
 
 /** Attributes with nothing set. */
@@ -263,7 +275,17 @@ export function isMarked(attributes: Attributes): boolean {
 }
 
 /** A variant mark as an author types one, for finding it in plain text. */
-export const WRITTEN_MARK = /\{[^{}]*(?:\.variant\b|\bvariant\s*=)/i;
+export const WRITTEN_MARK = /\{(?:[^{}]*[\s"'])?(?:\.variant(?![\w-])|variants?\s*=)/i;
+
+/** A class as the tree keeps it: `.Variant` and `.variant:` are `.variant` mistyped. */
+export function className(written: string): string {
+  return /^variant(?:[:.].*)?$/i.test(written) ? "variant" : written;
+}
+
+/** An attribute's name as the tree keeps it: `Variant=` and `variants=` are `variant=`. */
+export function pairName(written: string): string {
+  return /^variants?$/i.test(written) ? "variant" : written;
+}
 
 /**
  * Read a `{#id .class key="value"}` attribute block.
@@ -285,9 +307,9 @@ export function parseAttributes(text: string): Attributes {
     if (marker === "#" && word !== undefined) {
       id = word;
     } else if (marker === "." && word !== undefined) {
-      classes.push(word);
+      classes.push(className(word));
     } else if (key !== undefined) {
-      pairs[key] = doubleQuoted ?? singleQuoted ?? bare ?? "";
+      pairs[pairName(key)] = doubleQuoted ?? singleQuoted ?? bare ?? "";
     }
     match = token.exec(inner);
   }

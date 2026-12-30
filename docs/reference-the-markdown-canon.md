@@ -36,8 +36,12 @@ to no variant, so what it holds appears nowhere until you name one.
 A mark has to be attached to something: at the end of a heading or a paragraph,
 or right after a picture or a span. On a line of its own under a heading or a
 code block it marks nothing. Publishing and exporting refuse a chapter with such
-a mark, and name its line. The preview does not refuse: it shows the passage to
-everyone. To show a mark as text, write it as code.
+a mark, and name its line. They also refuse a marked block that is never closed,
+and a `:::` left over after a mark, because the passage may end in the wrong
+place. The preview does not refuse: it shows the passage to everyone. To show a
+mark as text, write it as code.
+
+A mark on either line of a two-line title marks the whole title.
 
 ## Insert them from the palette
 

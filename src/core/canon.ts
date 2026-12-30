@@ -322,17 +322,24 @@ export function rowById(id: string): CanonRow | undefined {
  * The most particular row wins, not the first: section 3 writes `Headings`
  * above `.divider` and `.refs`, so reading in order would call `## Interlude
  * {.divider}` a heading. `Headings` is the one general row a block can match
- * alongside a particular one, so it is the one row set aside; every other row
- * matches a construct nothing else matches, and among those the first wins.
+ * alongside a particular one, and `variant` is the other: it says who a block
+ * is for and not what it is, so marked speaker notes are still speaker notes to
+ * the audience that has them. Those two are set aside; every other row matches
+ * a construct nothing else matches, and among those the first wins.
  */
 export function rowFor(block: Block): CanonRow | undefined {
-  const rows = CANON_ROWS.filter((row) => row.matches?.(block) === true);
-  return rows.find((row) => row.id !== "headings") ?? rows[0];
+  return particular(CANON_ROWS.filter((row) => row.matches?.(block) === true));
+}
+
+const GENERAL_ROWS = ["headings", "variant"];
+
+function particular(rows: readonly CanonRow[]): CanonRow | undefined {
+  return rows.find((row) => !GENERAL_ROWS.includes(row.id)) ?? rows[0];
 }
 
 /** The row an inline node belongs to, if any. */
 export function rowForInline(inline: Inline): CanonRow | undefined {
-  return CANON_ROWS.find((row) => row.matchesInline?.(inline) === true);
+  return particular(CANON_ROWS.filter((row) => row.matchesInline?.(inline) === true));
 }
 
 /** Where a block goes in one rendering. */

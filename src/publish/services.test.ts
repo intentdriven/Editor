@@ -55,7 +55,18 @@ describe("the document a publish is given", () => {
         Promise.resolve({ reads: paths.map((path) => ({ path, text })), failures: [] }),
     });
     await expect(documentForPublish(source(), read)).rejects.toThrow(
-      /01-part\/01-opening\.md, line 4/,
+      /01-part\/01-opening\.md, line 4: this variant mark is attached to nothing/,
+    );
+  });
+
+  it("names the block left open around a passage for one audience (iss-2612302150410848)", async () => {
+    const text = '# A\n\n::: callout\nWords.\n\n::: {.variant variant="full"}\nMore.\n:::\n';
+    const read = readers({
+      readChapters: (paths) =>
+        Promise.resolve({ reads: paths.map((path) => ({ path, text })), failures: [] }),
+    });
+    await expect(documentForPublish(source(), read)).rejects.toThrow(
+      /line 3: this block is never closed/,
     );
   });
 

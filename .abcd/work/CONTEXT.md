@@ -69,9 +69,10 @@ shipped variant handling are fixed in 0.5.0.
 
 `abcd lint docs` is the seventh gate command, armed with the present-tense
 token family so that its green means the documentation rule was checked.
-Four issues are open: a commit-trailer lapse from 2026-09-15, a later
+Five issues are open: a commit-trailer lapse from 2026-09-15, a later
 `markdown-it` release to move to once it has aged, development tools that
-`npm audit` reports, and a footnote that refers to itself.
+`npm audit` reports, a footnote that refers to itself, and a block after a
+bullet on a footnote's first line.
 
 ## Sharp edges
 

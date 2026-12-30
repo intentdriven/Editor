@@ -22,7 +22,7 @@ import attrs from "markdown-it-attrs";
 import bracketedSpans from "markdown-it-bracketed-spans";
 import footnote from "markdown-it-footnote";
 
-import { WRITTEN_MARK } from "./tree";
+import { pairName, WRITTEN_MARK } from "./tree";
 
 /** `:` — the fence character of a Pandoc fenced div. */
 const COLON = 0x3a;
@@ -64,6 +64,91 @@ function codeFenceAt(src: string, start: number, max: number): CodeFence | null 
   return { marker, length, params: src.slice(pos, max).trim() };
 }
 
+/** List markers at the start of a line, which may have a fence right after them. */
+const BULLETS = /^(?:(?:[-+*]|\d{1,9}[.)])[ \t]+)*/;
+
+/** The raw HTML that runs to an end of its own, over blank lines and fences. */
+const RAW_HTML: readonly (readonly [RegExp, RegExp])[] = [
+  [/^<!--/, /-->/],
+  [/^<(?:script|pre|style|textarea)(?=[\s>]|$)/i, /<\/(?:script|pre|style|textarea)>/i],
+  [/^<\?/, /\?>/],
+  [/^<!\[CDATA\[/, /\]\]>/],
+];
+
+/**
+ * The line that closes the div opened on `startLine`, or `endLine` for none.
+ *
+ * Colons inside a code fence, a comment or raw HTML are text, not fences. A
+ * chapter that shows the reader how to write a fenced div — and the canon's own
+ * chapter does — would otherwise close the div it is written inside, and
+ * everything after it would land in the wrong place: out of a variant's div,
+ * and so on every audience's page.
+ *
+ * A fence may stand right after a bullet, and then belongs to that list item
+ * and ends with it, closed or not.
+ */
+function closingLine(state: StateBlock, startLine: number, endLine: number): number {
+  const textOf = (line: number): string =>
+    state.src.slice(
+      (state.bMarks[line] ?? 0) + (state.tShift[line] ?? 0),
+      state.eMarks[line] ?? 0,
+    );
+  // Never below nothing: a footnote's lines may sit left of the block they are in.
+  const indentOf = (line: number): number =>
+    Math.max(0, (state.sCount[line] ?? 0) - state.blkIndent);
+  /** The indent the content of each open div needs, innermost last. */
+  const open = [0];
+  let code: (CodeFence & { readonly item: number }) | null = null;
+  for (let line = startLine + 1; line < endLine; line += 1) {
+    const whole = textOf(line);
+    const indent = indentOf(line);
+    if (code !== null && code.item > 0 && whole !== "" && indent < code.item) code = null;
+    if (code !== null) {
+      const end = codeFenceAt(whole, 0, whole.length);
+      if (
+        end !== null &&
+        (code.item > 0 || indent < 4) &&
+        end.marker === code.marker &&
+        end.length >= code.length &&
+        end.params.length === 0
+      ) {
+        code = null;
+      }
+      continue;
+    }
+    if (indent >= 4) continue;
+    const bullets = BULLETS.exec(whole)?.[0].length ?? 0;
+    const item = bullets === 0 ? 0 : indent + bullets;
+    const text = whole.slice(bullets);
+
+    const opened = codeFenceAt(text, 0, text.length);
+    // Backticks after backticks make code in a sentence, and open no block.
+    if (opened !== null && !(opened.marker === BACKTICK && opened.params.includes("`"))) {
+      code = { ...opened, item };
+      continue;
+    }
+    const raw = RAW_HTML.find(([start]) => start.test(text));
+    if (raw !== undefined && !raw[1].test(text)) {
+      let end = line + 1;
+      while (end < endLine && !raw[1].test(textOf(end))) end += 1;
+      if (end < endLine) line = end;
+      continue;
+    }
+    const fence = fenceAt(text, 0, text.length);
+    if (fence === null) continue;
+    if (fence.params.length > 0) {
+      open.push(item);
+      continue;
+    }
+    if (item > 0) continue;
+    // The blocks of a list item that this line is not in ended with the item.
+    while (open.length > 1 && (open[open.length - 1] ?? 0) > indent) open.pop();
+    open.pop();
+    if (open.length === 0) return line;
+  }
+  return endLine;
+}
+
 /**
  * Pandoc's fenced divs, nested by counting fences.
  *
@@ -86,46 +171,7 @@ const pandocDivs: PluginSimple = (md) => {
     if (opening === null || opening.params.length === 0) return false;
     if (silent) return true;
 
-    // Colons inside a code fence are text, not fences. A chapter that shows
-    // the reader how to write a fenced div — and the canon's own chapter does
-    // — would otherwise close the div it is written inside, and everything
-    // after it would land in the wrong place.
-    let depth = 1;
-    let closeLine = endLine;
-    let openCodeFence: CodeFence | null = null;
-    for (let line = startLine + 1; line < endLine; line += 1) {
-      if ((state.sCount[line] ?? 0) - state.blkIndent >= 4) continue;
-      const lineStart = (state.bMarks[line] ?? 0) + (state.tShift[line] ?? 0);
-      const lineMax = state.eMarks[line] ?? 0;
-      const code = codeFenceAt(state.src, lineStart, lineMax);
-      if (openCodeFence !== null) {
-        if (
-          code !== null &&
-          code.marker === openCodeFence.marker &&
-          code.length >= openCodeFence.length &&
-          code.params.length === 0
-        ) {
-          openCodeFence = null;
-        }
-        continue;
-      }
-      if (code !== null) {
-        openCodeFence = code;
-        continue;
-      }
-      const fence = fenceAt(state.src, lineStart, lineMax);
-      if (fence === null) continue;
-      if (fence.params.length === 0) {
-        depth -= 1;
-        if (depth === 0) {
-          closeLine = line;
-          break;
-        }
-      } else {
-        depth += 1;
-      }
-    }
-
+    const closeLine = closingLine(state, startLine, endLine);
     const parentType = state.parentType;
     const lineMax = state.lineMax;
     state.parentType = "root";
@@ -134,7 +180,7 @@ const pandocDivs: PluginSimple = (md) => {
     const open = state.push("div_open", "div", 1);
     open.markup = ":".repeat(opening.length);
     open.info = opening.params;
-    open.meta = { closed: closeLine < endLine };
+    open.meta = { close: closeLine < endLine ? closeLine : null };
     open.map = [startLine, Math.min(closeLine + 1, endLine)];
     md.block.tokenize(state, startLine + 1, closeLine);
     const close = state.push("div_close", "div", -1);
@@ -288,7 +334,7 @@ const nestedAttributes: PluginSimple = (md) => {
       if (name === "class") owner.attrJoin(name, value);
       // Beside any mark the owner has, never joined to it: joining two marks
       // would add their audiences up, where both have to hold.
-      else if (name === "variant") owner.attrPush([name, value]);
+      else if (pairName(name) === "variant") owner.attrPush(["variant", value]);
     }
     descend(Token, inline.children);
     return inline.children;

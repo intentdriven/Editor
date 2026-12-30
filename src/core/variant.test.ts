@@ -234,7 +234,7 @@ describe("a mark on anything a chapter can hold (iss-2612302126240882)", () => {
     "a div marked after its class word": `::: callout ${talk}\nSECRET\n:::`,
     "a div marked after its attributes": `::: {.callout} ${talk}\nSECRET\n:::`,
     "a div marked on its last line": `::: callout\nSECRET\n${talk}\n:::`,
-    "speaker notes marked after their class word": `::: notes ${talk}\nSECRET\n:::\n\nSECRET ${talk}`,
+    "speaker notes marked after their class word": `::: notes ${talk}\nSECRET\n:::`,
     "a footnote marked on its next line": `Words[^n] here.\n\n[^n]: SECRET\n${talk}`,
     "a mark without its class": `SECRET words. {variant="talk"}`,
     "a mark with its class misspelt": `SECRET words. {.Variant variant="talk"}`,
@@ -255,7 +255,7 @@ describe("a mark on anything a chapter can hold (iss-2612302126240882)", () => {
       expect(other.article + other.deck).not.toContain(".variant");
 
       const own = published(text, "talk");
-      expect(own.article).toContain("SECRET");
+      expect(own.article + own.deck).toContain("SECRET");
       expect(own.article + own.deck).not.toContain(".variant");
     });
   }
@@ -323,8 +323,8 @@ describe("a mark attached to nothing (iss-2612302136389417)", () => {
           // A mark written inside a code block is code, and stays in sight.
           const shown = holder === "a code block" && article.includes(".variant");
           const leaked = `${article}${deck}`.includes("SECRET") && !shown;
-          const stray = parseChapter(whole).strayMarks ?? [];
-          expect(leaked && stray.length === 0, text).toBe(false);
+          const faults = parseChapter(whole).markFaults ?? [];
+          expect(leaked && faults.length === 0, text).toBe(false);
         }
       });
     }
@@ -332,8 +332,32 @@ describe("a mark attached to nothing (iss-2612302136389417)", () => {
 
   it("names the line, front matter included", () => {
     const text = `---\ntitle: T\n---\n# Chapter\n\n## SECRET\n${talk}\n\nWords.\n`;
-    expect(parseChapter(text).strayMarks).toEqual([7]);
+    expect(parseChapter(text).markFaults).toEqual([{ line: 7, kind: "loose" }]);
   });
+
+  it("names the mark's own line in a long paragraph and in HTML", () => {
+    const lines = (text: string): number[] =>
+      (parseChapter(text).markFaults ?? []).map((fault) => fault.line);
+    expect(lines(`# T\n\nOne\ntwo [x]${talk}\nthree\nfour ${talk} five\n`)).toEqual([6]);
+    expect(lines(`# T\n\n<div>\none\n${talk}\n</div>\n`)).toEqual([5]);
+  });
+
+  const empty: Record<string, string> = {
+    "an empty div": `::: ${talk}\n:::\n\nSECRET`,
+    "an empty list item": `- ${talk}\n- SECRET`,
+    "an empty span": `[]${talk}SECRET`,
+    "a table cell that holds only a fence": `| A | B |\n|---|---|\n| ::: ${talk}\nSECRET\n::: | x |`,
+    "an empty tag": `## SECRET\n<span></span>${talk}`,
+    "a citation": `Words [@SECRET, p. 4 ${talk}]`,
+    "emphasis inside the braces": `SECRET {title="*x*" .variant variant="talk"}`,
+    "a line break inside the braces": `SECRET {\n.variant variant="talk"} words`,
+  };
+  for (const [name, shape] of Object.entries(empty)) {
+    it(`is refused in ${name}`, () => {
+      const text = `# Chapter\n\n${shape}\n`;
+      expect(parseChapter(text).markFaults?.map((fault) => fault.kind)).toContain("loose");
+    });
+  }
 
   it("is not a mark shown as code, a comment, or braces that name no variant", () => {
     const text = [
@@ -350,7 +374,115 @@ describe("a mark attached to nothing (iss-2612302136389417)", () => {
       "A set {a, b} of ${variants}.",
       "",
     ].join("\n");
-    expect(parseChapter(text).strayMarks).toBeUndefined();
+    expect(parseChapter(text).markFaults).toBeUndefined();
+  });
+});
+
+describe("where a marked block ends (iss-2612302150410848)", () => {
+  const talk = '{.variant variant="talk"}';
+  const inside: Record<string, string> = {
+    "a comment": "<!--\n:::\n-->",
+    "raw HTML": "<pre>\n:::\n</pre>",
+    "code": "```\n:::\n```",
+    "code after a bullet": "- ```\n  :::\n  ```",
+    "code after a number": "1. ~~~\n   :::\n   ~~~",
+    "a block after a bullet": "- ::: {.callout}\n  Words.\n  :::",
+    "code in a sentence": "```:::``` words",
+  };
+  for (const [name, held] of Object.entries(inside)) {
+    it(`is not at a \`:::\` in ${name}`, () => {
+      const text = `# T\n\nShown.\n\n::: ${talk}\nFor the room.\n\n${held}\n\nSECRET\n:::\n\nAfter.\n`;
+      expect(parseChapter(text).markFaults).toBeUndefined();
+      const { article, deck } = published(text, "full");
+      expect(article + deck).not.toContain("SECRET");
+      expect(article).toContain("After.");
+      expect(published(text, "talk").article).toContain("SECRET");
+    });
+  }
+
+  it("is looked for once in a footnote's list, where lines sit left of their block", () => {
+    const text = `# T\n\nWords[^n].\n\n[^n]: - ::: ${talk}\n      SECRET\n      :::\n`;
+    expect(published(text, "full").article).not.toContain("SECRET");
+    expect(parseChapter(text).markFaults).toEqual([{ line: 5, kind: "loose" }]);
+  });
+
+  it("is refused where a `:::` is left over after it", () => {
+    const text = `# T\n\n::: ${talk}\nFor the room.\n:::\n\nSECRET\n:::\n`;
+    expect(parseChapter(text).markFaults).toEqual([{ line: 8, kind: "close" }]);
+  });
+
+  it("is refused inside a block that is never closed, and the open block is named", () => {
+    const text = `# T\n\n::: callout\nSECRET\n:::${talk}\n\nAfter.\n:::\n`;
+    expect(parseChapter(text).markFaults).toEqual([{ line: 3, kind: "open" }]);
+  });
+
+  it("is refused where the marked passage is only a fence behind a heading", () => {
+    const text = `# T\n\n## ::: ${talk}\nSECRET\n:::\n`;
+    expect(parseChapter(text).markFaults).toEqual([
+      { line: 3, kind: "loose" },
+      { line: 5, kind: "close" },
+    ]);
+  });
+
+  it("is fine beside an open block that holds no mark", () => {
+    const text = `# T\n\n::: ${talk}\nSECRET\n:::\n\n::: notes\nWords.\n`;
+    expect(parseChapter(text).markFaults).toBeUndefined();
+    expect(published(text, "full").article).not.toContain("SECRET");
+  });
+
+  it("is refused where the marked block itself is never closed", () => {
+    const text = `# T\n\nShown.\n\n::: ${talk}\nSECRET\n`;
+    expect(parseChapter(text).markFaults).toEqual([{ line: 5, kind: "open" }]);
+    expect(published(text, "full").article).not.toContain("SECRET");
+  });
+});
+
+describe("a mark, to its own audience", () => {
+  const talk = '{.variant variant="talk"}';
+  const blocks: Record<string, string> = {
+    "speaker notes": "::: notes MARK\nWords here.\n:::",
+    "speaker notes marked in one block": "::: {.notes MARK}\nWords here.\n:::",
+    "a callout": "::: callout MARK\nWords here.\n:::",
+    "a video": "::: video MARK\n- remote: https://example.com/a.mp4\n:::",
+    "an easter egg": 'A [lamp]{.egg egg="lamp"}.\n\n::: {#lamp .egg label="L"} MARK\nWords here.\n:::',
+    "columns": "::: columns MARK\n::: column\nOne.\n:::\n::: column\nTwo.\n:::\n:::",
+    "a margin span": "Words [aside]{.margin MARK} here.",
+    "a title of two lines": "# One\n# two MARK",
+    "a heading": "## Section MARK",
+    "a divider": "## Interlude {.divider MARK}",
+    "a picture": "![Seen](a.png) MARK",
+    "a table": "| A |\n|---|\n| b |\n\n: Words MARK",
+    "code": "```js MARK\nlet a;\n```",
+    "a footnote": "Words[^n].\n\n[^n]: Note MARK",
+  };
+  for (const [name, block] of Object.entries(blocks)) {
+    it(`changes nothing about ${name}`, () => {
+      const mark = /\{[^{}]*MARK\}/.test(block) ? talk.slice(1, -1) : talk;
+      const text = (held: string): string => `# Chapter\n\nShown.\n\n${block.replace("MARK", held)}\n`;
+      // The class itself stays on the element, where no style reads it.
+      const pages = (held: string): string =>
+        Object.values(published(text(held), "talk"))
+          .join("\n")
+          .replace(/ class="variant"/g, "")
+          .replace(/(class="[^"]*) variant\b/g, "$1");
+      expect(pages(mark)).toBe(pages(""));
+      expect(parseChapter(text(mark)).markFaults).toBeUndefined();
+    });
+  }
+
+  it("hides both lines of a title marked at the end of the second", () => {
+    const text = `# SECRET launch\n# of the lamp ${talk}\n\nShown.\n`;
+    const { article, deck } = published(text, "full");
+    expect(article + deck).not.toMatch(/SECRET|of the lamp/);
+  });
+
+  it("is read in capitals, and in a note with an odd label", () => {
+    for (const mark of ['{.Variant Variant="talk"}', '{Variant="talk"}', "{.Variant}", '{.variants variants="talk"}']) {
+      expect(published(`# T\n\nShown.\n\nSECRET ${mark}\n`, "full").article).not.toContain("SECRET");
+    }
+    const odd = `# T\n\nx[^__proto__]\n\n[^__proto__]: SECRET ${talk}\n`;
+    expect(published(odd, "full").article).not.toContain("SECRET");
+    expect(published(odd, "talk").article).toContain("SECRET");
   });
 });
 

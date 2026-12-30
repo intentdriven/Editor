@@ -20,8 +20,10 @@ import { markdown } from "./markdown";
 import {
   INLINE_NOTE_PREFIX,
   UNRESOLVED_VARIANT,
+  className,
   emptyAttributes,
   isMarked,
+  pairName,
   parseAttributes,
   walkInlines,
   WRITTEN_MARK,
@@ -34,6 +36,7 @@ import {
   type Inline,
   type InlineKind,
   type ListItem,
+  type MarkFault,
   type Span,
   type TableCell,
   type TableContent,
@@ -179,10 +182,11 @@ function attributesOf(token: Token): Attributes {
   let id: string | null = null;
   const classes: string[] = [];
   const pairs: Record<string, string> = {};
-  for (const [name, value] of list) {
+  for (const [written, value] of list) {
+    const name = pairName(written);
     if (name === "id") id = value;
     else if (name === "variant" && pairs[name] !== undefined) pairs[name] = shared(pairs[name], value);
-    else if (name === "class") classes.push(...value.split(/\s+/).filter(Boolean));
+    else if (name === "class") classes.push(...value.split(/\s+/).filter(Boolean).map(className));
     else if (!SYNTAX_ATTRIBUTES.includes(name)) pairs[name] = value;
   }
   return { id, classes, pairs };
@@ -214,7 +218,7 @@ function divAttributes(token: Token, context: ParseContext): Attributes {
   if (info === "") return moved;
   const written = info.startsWith("{")
     ? parseAttributes(info)
-    : { id: null, classes: info.split(/\s+/).filter(Boolean), pairs: {} };
+    : { id: null, classes: info.split(/\s+/).filter(Boolean).map(className), pairs: {} };
   return mergeAttributes(written, moved);
 }
 
@@ -247,6 +251,11 @@ function holdsMark(inlines: readonly Inline[]): boolean {
     if ((inline.variants ?? []).length > 0) return true;
   }
   return false;
+}
+
+/** A record of notes with nothing in it, a label such as `__proto__` included. */
+function noNotes(): Record<string, FootnoteDefinition> {
+  return Object.create(null) as Record<string, FootnoteDefinition>;
 }
 
 /** The plain text of a list of inline nodes. */
@@ -768,9 +777,13 @@ function onlyImage(inlines: readonly Inline[]): Inline | null {
   return meaningful.length === 1 && first?.kind === "image" ? first : null;
 }
 
-/** Whether two blocks carry marks that name different variants. */
-function marksDiffer(first: Block, second: Block): boolean {
-  return first.variants.join(" ") !== second.variants.join(" ");
+/** Whether two blocks may become one: not where each is marked for other variants. */
+function mayJoin(first: Block, second: Block): boolean {
+  return (
+    first.variants.join(" ") === second.variants.join(" ") ||
+    !isMarked(first.attributes) ||
+    !isMarked(second.attributes)
+  );
 }
 
 /** A caption's inline content, without the `: ` that opens it. */
@@ -817,9 +830,10 @@ function mergeAttributes(first: Attributes, second: Attributes): Attributes {
  * where the two name the same class or key, so `## Interlude\n## continued
  * {.divider}` is a divider.
  *
- * Neither fold joins what belongs to different variants, because one block can
- * only go to one of them. A mark on a caption is the one exception: it marks
- * the table, as any other attribute there does, unless the table has its own.
+ * Neither fold joins what is marked for different variants, because one block
+ * can only go to one of them. A mark on one part alone marks the whole, as any
+ * other attribute there does: half a title would tell the other half's reader
+ * that something was taken out.
  */
 function fold(blocks: readonly Block[]): Block[] {
   const folded: Block[] = [];
@@ -835,11 +849,12 @@ function fold(blocks: readonly Block[]): Block[] {
       previous.level === 1 &&
       block.level === 1 &&
       block.line === previous.endLine + 1 &&
-      !marksDiffer(previous, block)
+      mayJoin(previous, block)
     ) {
       folded[at] = {
         ...previous,
         attributes: mergeAttributes(previous.attributes, block.attributes),
+        variants: variantsWithin(block.attributes, previous.variants),
         text: `${previous.text} ${block.text}`.trim(),
         inlines: [
           ...previous.inlines,
@@ -857,9 +872,7 @@ function fold(blocks: readonly Block[]): Block[] {
       !captioned.has(at) &&
       block.kind === "paragraph" &&
       /^:\s/.test(block.text) &&
-      (!marksDiffer(previous, block) ||
-        variantsOf(previous.attributes).length === 0 ||
-        variantsOf(block.attributes).length === 0)
+      mayJoin(previous, block)
     ) {
       captioned.add(at);
       folded[at] = {
@@ -933,16 +946,16 @@ export function parseChapter(source: string): Chapter {
 
   const env: FootnoteEnv = {};
   const tokens = markdown.parse(body, env);
-  const context: ParseContext = { table, footnotes: {}, env, read: new Set() };
+  const context: ParseContext = { table, footnotes: noNotes(), env, read: new Set() };
   const blocks = blocksFrom(tokens, 0, tokens.length, context, []);
 
-  const strayMarks = strayMarksIn(tokens, context);
+  const markFaults = markFaultsIn(tokens, context, skipped);
   return {
     source,
     frontMatter,
     blocks,
     footnotes: context.footnotes,
-    ...(strayMarks.length === 0 ? {} : { strayMarks }),
+    ...(markFaults.length === 0 ? {} : { markFaults }),
   };
 }
 
@@ -967,65 +980,168 @@ function surplusMarks(run: readonly Token[], at: number, table: LineTable): numb
 /** The attribute values whose text is shown, where a mark can only be a mistake. */
 const SHOWN_ATTRIBUTES = ["title", "caption", "label"];
 
+/** HTML that puts something on the page without holding any text. */
+const VISIBLE_TAG = /^<(?:img|video|audio|iframe|input|svg|embed|object|canvas|hr)\b/i;
+
+const COMMENT = /<!--[\s\S]*?-->/g;
+
+/** Markdown's own signs with no words: what is left of a block that did not become one. */
+const ONLY_SIGNS = /^(?:[\s>|#*+\-![\]]|:{3,}|\d+[.)])*$/;
+
+/** Whether the token at `at` holds nothing a reader would see. */
+function holdsNothing(run: readonly Token[], at: number): boolean {
+  let depth = 0;
+  for (let index = at; index < run.length; index += 1) {
+    const token = run[index];
+    if (token === undefined) break;
+    depth += token.nesting;
+    if (depth === 0) return true;
+    if (token.nesting !== 0 || token.type.endsWith("break")) continue;
+    if (token.type === "text" || token.type === "html_block") {
+      if (!ONLY_SIGNS.test(token.content.replace(COMMENT, ""))) return false;
+    } else if (token.type === "html_inline") {
+      if (VISIBLE_TAG.test(token.content)) return false;
+    } else if (token.type === "inline") {
+      const children = token.children ?? [];
+      const wrapped = [{ nesting: 1, type: "" } as Token, ...children, { nesting: -1, type: "" } as Token];
+      if (!holdsNothing(wrapped, 0)) return false;
+    } else return false;
+  }
+  return true;
+}
+
+/** How many line breaks a piece of text holds. */
+function breaksIn(text: string): number {
+  return text.split("\n").length - 1;
+}
+
+/** A line that is a closing div fence, behind any quote or list marker. */
+const BARE_FENCE = /^[\s>]*(?:(?:[-+*]|\d{1,9}[.)])[ \t]+)*:{3,}[ \t]*$/;
+
 /**
- * The lines of every variant mark the tree did not take.
+ * The bare `:::` lines that close no div and are not shown as code or comment.
+ *
+ * With one of these about, a div above it may have ended at a `:::` that was
+ * not its own.
+ */
+function looseFences(tokens: readonly Token[], table: LineTable, skipped: number): number[] {
+  const settled = new Set<number>();
+  for (const token of tokens) {
+    const [start, end] = token.map ?? [0, 0];
+    const close = (token.meta as { close?: number | null } | null)?.close;
+    if (token.type === "div_open" && typeof close === "number") settled.add(close);
+    // Code left open has swallowed whatever `:::` came after it.
+    const shown =
+      token.type === "code_block" ||
+      (token.type === "fence" && /^[\s>]*(?:`{3,}|~{3,})\s*$/.test(table.lines[end - 1] ?? "")) ||
+      (token.type === "html_block" &&
+        !token.content
+          .replace(COMMENT, "")
+          .replace(/<(script|pre|style|textarea)\b[\s\S]*?<\/\1>/gi, "")
+          .split("\n")
+          .some((line) => BARE_FENCE.test(line)));
+    if (shown) for (let line = start; line < end; line += 1) settled.add(line);
+  }
+  const loose: number[] = [];
+  for (const [line, text] of table.lines.entries()) {
+    if (line >= skipped && BARE_FENCE.test(text) && !settled.has(line)) loose.push(line + 1);
+  }
+  return loose;
+}
+
+/**
+ * Every place a variant mark may not hold what its author meant it to.
  *
  * This is the other side of reading marks one kind of token at a time: it asks
  * of every token whether a mark is there and was not read, so a position nobody
- * thought of is found here instead of on a public page. A mark counts as stray
- * when it is still text, when no block or span took it, or when what took it
- * holds nothing, as a mark on a line of its own under a heading does. Where a
- * div is never closed, no marked div in the chapter is certain to hold what it
- * was put around: `:::{.variant variant="talk"}` typed to end one opens another.
+ * thought of is found here instead of on a public page. A mark is loose when it
+ * is still text, when no block or span took it, or when what took it holds
+ * nothing, as a mark on a line of its own under a heading does.
+ *
+ * A marked div is only as good as the `:::` that ends it. One that is never
+ * closed, or that sits in one never closed, may be the author's attempt to end
+ * the passage above it. A `:::` left over after a mark may be the end that
+ * mark's passage was meant to have.
  */
-function strayMarksIn(tokens: readonly Token[], context: ParseContext): number[] {
-  const lines = new Set<number>();
-  const divs: number[] = [];
-  let unclosed = false;
-  const isBlank = (run: Token | undefined): boolean =>
-    run?.type === "inline" &&
-    (run.children ?? []).every(
-      (child) =>
-        (child.type === "text" && child.content.trim() === "") ||
-        (child.type === "html_inline" && child.content.startsWith("</")),
-    );
+function markFaultsIn(
+  tokens: readonly Token[],
+  context: ParseContext,
+  skipped: number,
+): MarkFault[] {
+  const faults = new Map<string, MarkFault>();
+  const add = (line: number, kind: MarkFault["kind"]): void => {
+    faults.set(`${String(line)} ${kind}`, { line, kind });
+  };
+  /** The lines of the unclosed divs around the token being read. */
+  const around: (number | null)[] = [];
+  let firstMark: number | null = null;
+
   const visit = (run: readonly Token[], above: number): void => {
     let line = above;
+    let written = "";
     for (const [at, token] of run.entries()) {
       if (token.map !== null) line = token.map[0] + 1;
       const marked = isMarked(attributesOf(token));
+      if (marked) firstMark ??= line;
       if (token.type === "div_open") {
-        if ((token.meta as { closed?: boolean } | null)?.closed !== true) unclosed = true;
-        if (marked || WRITTEN_MARK.test(token.info)) divs.push(line);
+        const info = token.info.trim();
+        const read = info.startsWith("{");
+        if (!read && WRITTEN_MARK.test(info)) add(line, "loose");
+        const close = (token.meta as { close?: number | null } | null)?.close;
+        around.push(typeof close === "number" ? null : line);
+        if (marked || (read && isMarked(parseAttributes(info)))) {
+          for (const open of around) if (open !== null) add(open, "open");
+          firstMark ??= line;
+          if (holdsNothing(run, at)) add(line, "loose");
+        }
       }
+      if (token.type === "div_close") around.pop();
       if (token.type === "table_open") {
-        for (const lost of surplusMarks(run, at, context.table)) lines.add(lost);
+        for (const lost of surplusMarks(run, at, context.table)) add(lost, "loose");
       }
-      const holder = /^(?:paragraph|heading|t[dh])_open$/.test(token.type);
-      const written =
-        (/^(?:text|html_block)$/.test(token.type) &&
-          WRITTEN_MARK.test(token.content.replace(/<!--[\s\S]*?-->/g, ""))) ||
-        WRITTEN_MARK.test(token.type === "div_open" || token.type === "fence" ? token.info : "") ||
-        SHOWN_ATTRIBUTES.some((name) => WRITTEN_MARK.test(token.attrGet(name) ?? ""));
-      const lost = marked && (!context.read.has(token) || (holder && isBlank(run[at + 1])));
-      // A div may write its whole attribute block as its info, and that is read.
-      const read = token.type === "div_open" && token.info.trim().startsWith("{");
-      if (lost || (written && !read)) lines.add(line);
+      if (marked && (!context.read.has(token) || (token.nesting === 1 && holdsNothing(run, at)))) {
+        add(line, "loose");
+      }
+      if (token.type === "fence" && WRITTEN_MARK.test(token.info)) add(line, "loose");
+      if (SHOWN_ATTRIBUTES.some((name) => WRITTEN_MARK.test(token.attrGet(name) ?? ""))) {
+        add(line, "loose");
+      }
+      if (token.type === "html_block") {
+        const shown = token.content.replace(COMMENT, (note) => "\n".repeat(breaksIn(note)));
+        const found = WRITTEN_MARK.exec(shown);
+        if (found !== null) add(line + breaksIn(shown.slice(0, found.index)), "loose");
+      }
+      if (token.type === "citation" && WRITTEN_MARK.test(token.content)) add(line, "loose");
       visit(token.children ?? [], line);
+
+      // A sentence is read as one text: emphasis inside a mark splits it.
+      if (token.type === "text") written += token.content;
+      else if (token.type.endsWith("break")) written += "\n";
+      else if (token.children === null) written += "\n".repeat(breaksIn(token.content));
+
       const meta = token.meta as { id?: number; label?: string } | null;
       if (token.type !== "footnote_ref" || meta?.id === undefined || meta.label !== undefined) {
         continue;
       }
       const note = context.env.footnotes?.list?.[meta.id];
-      visit(note?.tokens ?? [], line);
-      if (note?.owner && isMarked(attributesOf(note.owner)) && !context.read.has(note.owner)) {
-        lines.add(line);
+      const held = note?.tokens ?? [];
+      visit(held, line);
+      if (note?.owner !== undefined && isMarked(attributesOf(note.owner))) {
+        const wrapped = [{ nesting: 1, type: "" } as Token, ...held, { nesting: -1, type: "" } as Token];
+        if (!context.read.has(note.owner) || holdsNothing(wrapped, 0)) add(line, "loose");
       }
+    }
+    for (const found of written.matchAll(new RegExp(WRITTEN_MARK, "gi"))) {
+      add(above + breaksIn(written.slice(0, found.index)), "loose");
     }
   };
   visit(tokens, 1);
-  if (unclosed) for (const line of divs) lines.add(line);
-  return [...lines].sort((a, b) => a - b);
+  if (firstMark !== null) {
+    for (const line of looseFences(tokens, context.table, skipped)) {
+      if (line > firstMark) add(line, "close");
+    }
+  }
+  return [...faults.values()].sort((a, b) => a.line - b.line);
 }
 
 /** How many lines a run of text holds. */

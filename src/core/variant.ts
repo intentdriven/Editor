@@ -268,7 +268,8 @@ function mapNotes(
   change: (blocks: readonly Block[]) => readonly Block[],
 ): Footnotes {
   let same = true;
-  const out: Record<string, FootnoteDefinition> = {};
+  // With no prototype, so that a label such as `__proto__` is a label.
+  const out = Object.create(null) as Record<string, FootnoteDefinition>;
   for (const [label, definition] of Object.entries(footnotes)) {
     const blocks = change(definition.blocks);
     if (blocks !== definition.blocks) same = false;
@@ -310,7 +311,9 @@ function withoutOrphans(whole: Chapter, filtered: Chapter): Chapter {
     const notes = Object.entries(chapter.footnotes);
     const held = notes.filter(([label]) => left.has(label) || !used.has(label));
     if (held.length < notes.length) {
-      chapter = { ...chapter, footnotes: Object.fromEntries(held) };
+      const footnotes = Object.create(null) as Record<string, FootnoteDefinition>;
+      for (const [label, note] of held) footnotes[label] = note;
+      chapter = { ...chapter, footnotes };
     }
     const orphaned = new Set(analyseEggs(chapter).orphanBlocks.filter((id) => matched.has(id)));
     if (orphaned.size === 0) return chapter;

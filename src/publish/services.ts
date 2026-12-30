@@ -9,6 +9,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import { parseChapter } from "../core/parse";
+import type { MarkFault } from "../core/tree";
 import { DEFAULT_VARIANT } from "../core/variant";
 
 import type {
@@ -88,6 +89,15 @@ function variantFor(metadata: {
   );
 }
 
+/** What is wrong at one line, and what to do about it. */
+const MARK_FAULTS: Readonly<Record<MarkFault["kind"], string>> = {
+  loose:
+    "this variant mark is attached to nothing. Put it at the end of what it marks, or write it as code to show it.",
+  open: "this block is never closed, and it is for one audience or holds a passage that is. Close it with `:::`.",
+  close:
+    "this `:::` closes no block, so a passage for one audience above it may end too early. Check where that passage ends.",
+};
+
 /**
  * The document as the publish build sees it.
  *
@@ -125,7 +135,7 @@ export async function documentForPublish(
   const prefix = documentRoot.endsWith("/") ? documentRoot : `${documentRoot}/`;
   const inputs = [];
   const missing: string[] = [];
-  const stray: string[] = [];
+  const faults: string[] = [];
   for (const chapter of chapters) {
     const relative = chapter.path.startsWith(prefix)
       ? chapter.path.slice(prefix.length)
@@ -138,7 +148,9 @@ export async function documentForPublish(
       continue;
     }
     const parsed = parseChapter(text);
-    for (const line of parsed.strayMarks ?? []) stray.push(`${relative}, line ${String(line)}`);
+    for (const { line, kind } of parsed.markFaults ?? []) {
+      faults.push(`${relative}, line ${String(line)}: ${MARK_FAULTS[kind]}`);
+    }
     inputs.push({ path: relative, chapter: parsed });
   }
   if (missing.length > 0) {
@@ -147,11 +159,9 @@ export async function documentForPublish(
     );
   }
   // What such a mark was meant to hide would go to everyone.
-  if (stray.length > 0) {
+  if (faults.length > 0) {
     throw new Error(
-      `These variant marks are attached to nothing, so nothing was published: ${stray.join("; ")}. ` +
-        "Put each one at the end of what it marks, or put the passage in a `.variant` div. " +
-        "To show a mark as text, write it as code.",
+      `Nothing was published, because a passage for one audience could reach everyone. ${faults.join(" ")}`,
     );
   }
   const variant = variantFor(metadata);
