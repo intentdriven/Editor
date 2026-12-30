@@ -88,7 +88,10 @@ export interface Inline {
   readonly locator?: string;
   /** `footnote-reference` only: the label between `[^` and `]`. */
   readonly label?: string;
-  /** `span` only: the variant names the span belongs to, empty for all. */
+  /**
+   * The variant names the node belongs to, empty or absent for all. A span
+   * always says; any other node says only when the author marked it.
+   */
   readonly variants?: readonly string[];
 }
 
@@ -126,6 +129,8 @@ export interface VideoSource {
   readonly reference: string;
   /** Whether `role` is one of the four the canon names. */
   readonly known: boolean;
+  /** The one-based line it is written on, which is how a filter finds it. */
+  readonly line: number;
 }
 
 /** One cell of a pipe table. */
@@ -134,6 +139,8 @@ export interface TableCell {
   readonly text: string;
   readonly align: "left" | "center" | "right" | null;
   readonly header: boolean;
+  /** The variant names the cell belongs to, where the author marked it. */
+  readonly variants?: readonly string[];
 }
 
 /** A pipe table's rows, head and body kept apart. */
@@ -188,6 +195,8 @@ export interface Block {
   readonly items?: readonly ListItem[];
   /** `table` only: the text of a `: Caption` line following the table. */
   readonly caption?: string;
+  /** `table` only: what `caption` is the text of. */
+  readonly captionInlines?: readonly Inline[];
   /** `code` only: the fence's info string. */
   readonly info?: string;
   /** `comment` only: what sits between `<!--` and `-->`, trimmed. */

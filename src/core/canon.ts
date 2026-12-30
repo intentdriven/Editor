@@ -135,7 +135,9 @@ export const CANON_ROWS: readonly CanonRow[] = [
     slides: { placement: "filtered", wording: "filtered before rendering" },
     print: { placement: "filtered", wording: "filtered before rendering" },
     phase: 2,
-    matches: (block) => hasClass(block, "variant"),
+    // The block that holds others. A mark on any other kind is filtered as
+    // well, and what survives is placed by the kind it is.
+    matches: (block) => block.kind === "div" && hasClass(block, "variant"),
     matchesInline: (inline) => inline.kind === "span" && hasClass(inline, "variant"),
   },
   {

@@ -4,8 +4,8 @@
 # app is bundled. It holds no secret, can only read, and publishes nothing: a
 # release is made from the file by a person.
 #
-# The app is signed without a paid certificate ("ad hoc"), so macOS asks before
-# it opens a downloaded copy for the first time.
+# The app is signed without a paid certificate ("ad hoc"), so macOS blocks a
+# downloaded copy until the person allows it in Privacy & Security.
 name: app
 
 on:
@@ -56,7 +56,8 @@ jobs:
           shasum -a 256 "$RUNNER_TEMP/Towncat.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Towncat
+          # Only a run a person started carries the name a release is made from.
+          name: ${{ github.event_name == 'workflow_dispatch' && 'Towncat' || 'pull-request-build' }}
           path: ${{ runner.temp }}/Towncat.zip
           if-no-files-found: error
           retention-days: 30

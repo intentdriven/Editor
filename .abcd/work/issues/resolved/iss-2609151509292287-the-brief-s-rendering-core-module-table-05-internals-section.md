@@ -9,7 +9,7 @@ found_during: "intent-review"
 origin: researcher-authored
 production_mode: hand-written
 found_at: ".abcd/development/brief/05-internals.md"
-resolution: "src/core/variant.ts is the one filter the brief's table names, and the four copies are gone"
+resolution: "src/core/variant.ts is the one filter the brief's table names, and the copies in the article, the deck and the publish build are gone; html.ts keeps an inline check as a second lock"
 impact: internal
 ---
 

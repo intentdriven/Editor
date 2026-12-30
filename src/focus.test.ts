@@ -1586,6 +1586,33 @@ describe("what can follow the prefix, from a pane the text cannot hear", () => {
     expect(documentText(app.view)).toBe(before);
   });
 
+  it("puts the keyboard back in the tree when that palette is cancelled (iss-2612302126240089)", async () => {
+    await mount();
+    press(app, "C-x o");
+    pressAt(app.sidebar.element, "M-x");
+    expect(app.focus.pane).toBe("panel");
+
+    pressAt(document.activeElement as HTMLElement, "C-g");
+
+    expect(app.focus.pane).toBe("sidebar");
+    expect(app.sidebar.element.contains(document.activeElement)).toBe(true);
+  });
+
+  it("leaves no keyboard in a tree the palette hid (iss-2612302126240089)", async () => {
+    await mount();
+    press(app, "C-x o");
+    pressAt(app.sidebar.element, "M-x");
+    const field = document.activeElement as HTMLInputElement;
+    field.value = bindingById("toggle-sidebar")?.label ?? "";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+
+    pressAt(field, "Return");
+
+    expect(app.sidebar.open).toBe(false);
+    expect(app.focus.pane).toBe("editor");
+    expect(app.sidebar.element.contains(document.activeElement)).toBe(false);
+  });
+
   it("leaves F1 unclaimed in the tree and in a panel", async () => {
     await mount();
     expect(bindingById("keys-panel")?.chords).toContain("F1");

@@ -30,6 +30,7 @@ import {
   observeDeck,
   slideElements,
   type RevealEngine,
+  windowTitle,
 } from "./present";
 
 function sha256(bytes: Buffer | string): string {
@@ -242,6 +243,24 @@ describe("the present window", () => {
  * `iss-2609051915021301` reported. These are the two orderings, and what has
  * to happen in each.
  */
+describe("the present window's title (iss-2612302126241991)", () => {
+  const source = (text: string): Parameters<typeof windowTitle>[0] => ({
+    text,
+    chapterTitle: "From the shell",
+    chapterPath: "a/01-lantern.md",
+  });
+
+  it("is the shell's where nothing is marked for another audience", () => {
+    expect(windowTitle(source("# Lantern\n\nWords.\n"), "full")).toBe("From the shell");
+  });
+
+  it("leaves out what is marked for another audience", () => {
+    const text = '# Lantern [SECRET]{.variant variant="talk"}\n\nWords.\n';
+    expect(windowTitle(source(text), "full")).toBe("Lantern");
+    expect(windowTitle(source('# SECRET {.variant variant="talk"}\n\nWords.\n'), "full")).toBe("01-lantern");
+  });
+});
+
 describe("starting the engine on a deck", () => {
   /** A stand-in engine that records the order it was called in. */
   function fakeEngine(calls: string[]): RevealEngine {

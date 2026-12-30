@@ -22,6 +22,7 @@ import {
   UNRESOLVED_VARIANT,
   emptyAttributes,
   parseAttributes,
+  walkInlines,
   type Attributes,
   type Block,
   type BlockKind,
@@ -123,7 +124,7 @@ interface ParseContext {
 /** The shape `markdown-it-footnote` leaves in the parse environment. */
 interface FootnoteEnv {
   footnotes?: {
-    list?: { label?: string; content?: string; tokens?: Token[] }[];
+    list?: { label?: string; content?: string; tokens?: Token[]; owner?: Token }[];
   };
 }
 
@@ -213,6 +214,20 @@ function variantsOf(attributes: Attributes): string[] {
   return named.length === 0 ? [UNRESOLVED_VARIANT] : named;
 }
 
+/** The `variants` of a node that says so only when the author marked it. */
+function markOf(token: Token | undefined): { variants?: string[] } {
+  const variants = token === undefined ? [] : variantsOf(attributesOf(token));
+  return variants.length === 0 ? {} : { variants };
+}
+
+/** Whether anything in a run is marked for a variant. */
+function holdsMark(inlines: readonly Inline[]): boolean {
+  for (const inline of walkInlines(inlines)) {
+    if ((inline.variants ?? []).length > 0) return true;
+  }
+  return false;
+}
+
 /** The plain text of a list of inline nodes. */
 function textOf(inlines: readonly Inline[]): string {
   return inlines.map((inline) => inline.text).join("");
@@ -252,7 +267,7 @@ function inlinesFrom(
         children,
         ...(token.attrGet("href") !== null ? { href: token.attrGet("href") ?? "" } : {}),
         ...(token.attrGet("title") !== null ? { title: token.attrGet("title") ?? "" } : {}),
-        ...(container === "span" ? { variants: variantsOf(attributes) } : {}),
+        ...(container === "span" ? { variants: variantsOf(attributes) } : markOf(token)),
       };
       stack.push({ node, children });
       continue;
@@ -268,7 +283,13 @@ function inlinesFrom(
         push({ kind: "text", text: token.content, attributes: emptyAttributes(), children: [] });
         break;
       case "code_inline":
-        push({ kind: "code", text: token.content, attributes: emptyAttributes(), children: [] });
+        push({
+          kind: "code",
+          text: token.content,
+          attributes: emptyAttributes(),
+          children: [],
+          ...markOf(token),
+        });
         break;
       case "softbreak":
       case "hardbreak":
@@ -278,13 +299,16 @@ function inlinesFrom(
         push({ kind: "html", text: token.content, attributes: emptyAttributes(), children: [] });
         break;
       case "image": {
+        const children = inlinesFrom(token.children ?? [], context);
         push({
           kind: "image",
           // The alt text is the caption, and it is inline content of its own:
-          // the examples write a citation inside one.
-          text: token.content,
+          // the examples write a citation inside one. As written, except where
+          // it holds a mark, whose markup is no part of the caption.
+          text: holdsMark(children) || markOf(token).variants ? textOf(children) : token.content,
           attributes: attributesOf(token),
-          children: inlinesFrom(token.children ?? [], context),
+          children,
+          ...markOf(token),
           src: token.attrGet("src") ?? "",
           title: token.attrGet("title") ?? "",
         });
@@ -326,6 +350,7 @@ function inlinesFrom(
           text: textOf(children),
           attributes: emptyAttributes(),
           children,
+          ...markOf(entry?.owner),
           label: `${INLINE_NOTE_PREFIX}${String(id)}`,
         });
         break;
@@ -392,23 +417,30 @@ function tableFrom(
         text: textOf(inlines),
         align: alignOf(token),
         header: token.type === "th_open",
+        ...markOf(token),
       });
     }
   }
   return { head, body };
 }
 
-/** Read the `- role: reference` lines of a `.video` div from its own source. */
-function videoFrom(attributes: Attributes, source: string): Video {
+/**
+ * Read the `- role: reference` lines of a `.video` div from its own source.
+ *
+ * `first` is the one-based line the source starts on. An attribute block that
+ * closes a line is the item's, and no part of the reference.
+ */
+function videoFrom(attributes: Attributes, source: string, first: number): Video {
   const sources: VideoSource[] = [];
-  for (const line of source.split("\n")) {
+  for (const [at, line] of source.split("\n").entries()) {
     const match = /^\s*[-+*]\s+([A-Za-z][\w-]*)\s*:\s*(.*)$/.exec(line);
     if (match === null) continue;
     const role = match[1] ?? "";
     sources.push({
       role,
-      reference: (match[2] ?? "").trim(),
+      reference: (match[2] ?? "").replace(/\s*\{[^{}]*\}\s*$/, "").trim(),
       known: (VIDEO_ROLES as readonly string[]).includes(role),
+      line: first + at,
     });
   }
   return {
@@ -424,7 +456,19 @@ function commentText(html: string): string | null {
   return match === null ? null : (match[1] ?? "").trim();
 }
 
-/** Build one block, with the fields its kind needs and no others. */
+/** What a block belongs to: its own mark, else what the block around it says. */
+function variantsWithin(attributes: Attributes, inherited: readonly string[]): readonly string[] {
+  const declared = variantsOf(attributes);
+  return declared.length > 0 ? declared : inherited;
+}
+
+/**
+ * Build one block, with the fields its kind needs and no others.
+ *
+ * `variants` is what the block around it belongs to. A mark on the block
+ * itself wins, whatever its kind: the author who marks a heading or a picture
+ * means it, and a mark that is ignored publishes what it was hiding.
+ */
 function makeBlock(
   kind: BlockKind,
   range: Range,
@@ -437,7 +481,7 @@ function makeBlock(
     span: range.span,
     line: range.line,
     endLine: range.endLine,
-    variants,
+    variants: variantsWithin(extra.attributes ?? emptyAttributes(), variants),
     text: "",
     inlines: [],
     children: [],
@@ -518,8 +562,7 @@ function blocksFrom(
       case "div_open": {
         const close = closeOf(tokens, index, to);
         const attributes = divAttributes(token);
-        const declared = variantsOf(attributes);
-        const inherited = declared.length > 0 ? declared : variants;
+        const inherited = variantsWithin(attributes, variants);
         const children = blocksFrom(tokens, index + 1, close, context, inherited);
         const [start, end] = mapOf(token, [0, 0]);
         const range = rangeOfLines(context.table, start, end);
@@ -530,7 +573,7 @@ function blocksFrom(
             children,
             text: children.map((child) => child.text).join("\n"),
             ...(attributes.classes.includes("video")
-              ? { video: videoFrom(attributes, source) }
+              ? { video: videoFrom(attributes, source, start + 1) }
               : {}),
           }),
         );
@@ -539,7 +582,8 @@ function blocksFrom(
       }
       case "blockquote_open": {
         const close = closeOf(tokens, index, to);
-        const children = blocksFrom(tokens, index + 1, close, context, variants);
+        const inherited = variantsWithin(attributesOf(token), variants);
+        const children = blocksFrom(tokens, index + 1, close, context, inherited);
         const [start, end] = mapOf(token, [0, 0]);
         blocks.push(
           makeBlock("quote", rangeOfLines(context.table, start, end), variants, {
@@ -554,14 +598,16 @@ function blocksFrom(
       case "bullet_list_open":
       case "ordered_list_open": {
         const close = closeOf(tokens, index, to);
+        const inherited = variantsWithin(attributesOf(token), variants);
         const items: ListItem[] = [];
         let cursor = index + 1;
         while (cursor < close) {
           const item = tokens[cursor];
           if (item?.type === "list_item_open") {
             const itemClose = closeOf(tokens, cursor, close);
+            const own = variantsWithin(attributesOf(item), inherited);
             items.push({
-              blocks: blocksFrom(tokens, cursor + 1, itemClose, context, variants),
+              blocks: blocksFrom(tokens, cursor + 1, itemClose, context, own),
             });
             cursor = itemClose + 1;
           } else {
@@ -686,6 +732,19 @@ function onlyImage(inlines: readonly Inline[]): Inline | null {
   return meaningful.length === 1 && first?.kind === "image" ? first : null;
 }
 
+/** Whether two blocks carry marks that name different variants. */
+function marksDiffer(first: Block, second: Block): boolean {
+  return first.variants.join(" ") !== second.variants.join(" ");
+}
+
+/** A caption's inline content, without the `: ` that opens it. */
+function captionOf(inlines: readonly Inline[]): readonly Inline[] {
+  const [first, ...rest] = inlines;
+  return first?.kind === "text"
+    ? [{ ...first, text: first.text.replace(/^:\s*/, "") }, ...rest]
+    : inlines;
+}
+
 /** Two attribute sets, the later one winning where they name the same thing. */
 function mergeAttributes(first: Attributes, second: Attributes): Attributes {
   return {
@@ -712,6 +771,10 @@ function mergeAttributes(first: Attributes, second: Attributes): Attributes {
  * Both folds keep the attributes of both parts, the second line's winning
  * where the two name the same class or key, so `## Interlude\n## continued
  * {.divider}` is a divider.
+ *
+ * Neither fold joins what belongs to different variants, because one block can
+ * only go to one of them. A mark on a caption is the one exception: it marks
+ * the table, as any other attribute there does, unless the table has its own.
  */
 function fold(blocks: readonly Block[]): Block[] {
   const folded: Block[] = [];
@@ -726,7 +789,8 @@ function fold(blocks: readonly Block[]): Block[] {
       block.kind === "heading" &&
       previous.level === 1 &&
       block.level === 1 &&
-      block.line === previous.endLine + 1
+      block.line === previous.endLine + 1 &&
+      !marksDiffer(previous, block)
     ) {
       folded[at] = {
         ...previous,
@@ -747,13 +811,18 @@ function fold(blocks: readonly Block[]): Block[] {
       previous.kind === "table" &&
       !captioned.has(at) &&
       block.kind === "paragraph" &&
-      /^:\s/.test(block.text)
+      /^:\s/.test(block.text) &&
+      (!marksDiffer(previous, block) ||
+        variantsOf(previous.attributes).length === 0 ||
+        variantsOf(block.attributes).length === 0)
     ) {
       captioned.add(at);
       folded[at] = {
         ...previous,
         attributes: mergeAttributes(previous.attributes, block.attributes),
+        variants: variantsWithin(block.attributes, previous.variants),
         caption: block.text.replace(/^:\s*/, "").trim(),
+        captionInlines: captionOf(block.inlines),
         span: { start: previous.span.start, end: block.span.end },
         endLine: block.endLine,
       };

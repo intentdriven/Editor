@@ -17,7 +17,7 @@
  */
 
 import MarkdownIt from "markdown-it";
-import type { PluginSimple, StateBlock, StateInline } from "markdown-it";
+import type { PluginSimple, StateBlock, StateInline, Token } from "markdown-it";
 import attrs from "markdown-it-attrs";
 import bracketedSpans from "markdown-it-bracketed-spans";
 import footnote from "markdown-it-footnote";
@@ -242,12 +242,67 @@ const citations: PluginSimple = (md) => {
 const attrsPlugin = attrs as unknown as PluginSimple;
 const footnotePlugin = footnote as unknown as PluginSimple;
 
+/** The core rule the attribute plugin installs, held so nested runs get it too. */
+type AttributeRule = (state: { tokens: Token[] }) => void;
+
+function attributeRule(): AttributeRule {
+  let held: AttributeRule | null = null;
+  const ruler = {
+    before: (_before: string, _name: string, rule: AttributeRule): void => {
+      held = rule;
+    },
+  };
+  attrsPlugin({ core: { ruler } } as unknown as MarkdownIt);
+  if (held === null) throw new Error("the attribute plugin installed no rule");
+  return held;
+}
+
+/**
+ * Attributes inside a picture's caption and an inline note.
+ *
+ * The plugin reads the runs the block parser made and no others, so a mark in
+ * either of these stayed on the page as text and marked nothing: what it held
+ * went to every audience (`iss-2612302126240882`). An attribute block that
+ * closes the run belongs to the picture or the note itself, as one that closes
+ * a paragraph belongs to the paragraph.
+ */
+const nestedAttributes: PluginSimple = (md) => {
+  const apply = attributeRule();
+  type Make = new (type: string, tag: string, nesting: -1 | 0 | 1) => Token;
+  const read = (Token: Make, owner: Token, children: Token[]): Token[] => {
+    const inline = new Token("inline", "", 0);
+    inline.children = children;
+    inline.content = children.map((child) => child.content).join("");
+    const open = new Token("paragraph_open", "p", 1);
+    apply({ tokens: [open, inline, new Token("paragraph_close", "p", -1)] });
+    for (const [name, value] of open.attrs ?? []) owner.attrJoin(name, value);
+    descend(Token, inline.children);
+    return inline.children;
+  };
+  const descend = (Token: Make, tokens: readonly Token[]): void => {
+    for (const token of tokens) {
+      if (token.type !== "image" || token.children === null) continue;
+      token.children = read(Token, token, token.children);
+    }
+  };
+  md.core.ruler.after("curly_attributes", "nested_attributes", (state) => {
+    for (const token of state.tokens) descend(state.Token, token.children ?? []);
+    const env = state.env as { footnotes?: { list?: { tokens?: Token[]; owner?: Token }[] } };
+    for (const note of env.footnotes?.list ?? []) {
+      if (note.tokens === undefined) continue;
+      note.owner = new state.Token("footnote_inline", "", 0);
+      note.tokens = read(state.Token, note.owner, note.tokens);
+    }
+  });
+};
+
 /**
  * The one configured instance. Stateless between parses; the env is not.
  */
 export const markdown = new MarkdownIt({ html: true, typographer: false, linkify: false })
   .use(bracketedSpans)
   .use(attrsPlugin)
+  .use(nestedAttributes)
   .use(footnotePlugin)
   .use(pandocDivs)
   .use(citations);

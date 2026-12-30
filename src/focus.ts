@@ -813,12 +813,9 @@ export function createFocusModel(hooks: FocusHooks): FocusModel {
         cycle();
         return;
       case TOGGLE_ID:
+        // The application hands the keyboard back to the text where this hides
+        // the tree that holds it, whichever way the row was reached.
         hooks.toggleSidebar();
-        // Hiding the tree while the tree holds the keyboard leaves the
-        // keyboard in a pane that is no longer there, so it goes back to the
-        // text — the same place `h` (`sidebar-hide`, below) leaves it, by the
-        // same call. Hiding it from anywhere else moves nothing.
-        if (pane === "sidebar" && !sidebar.open) toEditor();
         return;
       case PALETTE_ID:
         hooks.openCommandPalette();

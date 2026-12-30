@@ -64,16 +64,14 @@ Phase three is planned. Bringing a single-file manuscript in
 (`itd-2609051335529787`, spec `spc-2609151652321002`) and writing one text
 for two audiences (`itd-2609051335537470`, spec `spc-2609151823595737`) each
 passed two adversarial reviews and the maintainer's planning interview on
-2026-09-15, and both report READY. The second carries five defects the
-reviews found in the shipped variant handling; the build that lands it
-resolves them.
+2026-09-15, and both report READY. The five defects those reviews found in the
+shipped variant handling are fixed in 0.5.0.
 
 `abcd lint docs` is the seventh gate command, armed with the present-tense
 token family so that its green means the documentation rule was checked.
-Eight issues are open, all captured on 2026-09-15: two from the splitting
-acceptance run that want a decision (the unfocused window's hollow caret,
-`M-x` unanswered in the sidebar), five variant leaks and a brief-versus-tree
-gap that the two-audiences build resolves, and a commit-trailer lapse.
+Three issues are open: a commit-trailer lapse from 2026-09-15, a later
+`markdown-it` release to move to once it has aged, and development tools that
+`npm audit` reports.
 
 ## Sharp edges
 

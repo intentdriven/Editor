@@ -7,7 +7,10 @@
  * the files a publish copies cannot disagree about what is in the variant.
  */
 
+import { analyseEggs } from "./eggs";
 import {
+  hasClass,
+  walkBlocks,
   walkInlines,
   type Block,
   type Chapter,
@@ -15,6 +18,8 @@ import {
   type Inline,
   type ListItem,
   type TableCell,
+  type TableContent,
+  type Video,
 } from "./tree";
 
 /**
@@ -77,41 +82,115 @@ function filterInlines(inlines: readonly Inline[], variant: string): readonly In
 
 function filterRow(row: readonly TableCell[], variant: string): readonly TableCell[] {
   return kept(row, (cell) => {
-    const inlines = filterInlines(cell.inlines, variant);
+    // An empty cell and never a missing one: a row keeps its columns.
+    const inlines = belongs(cell.variants, variant) ? filterInlines(cell.inlines, variant) : [];
     return inlines === cell.inlines ? cell : { ...cell, inlines, text: inlineText(inlines) };
   });
 }
 
+/** Whether a run would put anything at all on the page. */
+function showsSomething(inlines: readonly Inline[]): boolean {
+  for (const inline of walkInlines(inlines)) {
+    if (inline.kind === "text" || inline.kind === "break") {
+      if (inline.text.trim() !== "") return true;
+    } else if (inline.children.length === 0) return true;
+  }
+  return false;
+}
+
+/** The lines of a run's innermost blocks, by the block that holds each. */
+function linesOf(blocks: readonly Block[]): Map<number, Block> {
+  const lines = new Map<number, Block>();
+  for (const block of walkBlocks(blocks)) {
+    if (block.children.length > 0 || block.items !== undefined) continue;
+    for (let line = block.line; line <= block.endLine; line += 1) lines.set(line, block);
+  }
+  return lines;
+}
+
+/**
+ * A `.video` block's sources, without those a filter took out or changed.
+ *
+ * The sources are read from the block's lines rather than from its children,
+ * so a line goes when the child that held it is not there unaltered.
+ */
+function filterVideo(video: Video, before: readonly Block[], after: readonly Block[]): Video {
+  const held = linesOf(before);
+  const left = linesOf(after);
+  const sources = video.sources.filter(({ line }) => left.get(line) === held.get(line));
+  return { ...video, sources };
+}
+
+/** The changed inline content of a block, or null where nothing is left of it. */
+function withInlines(block: Block, inlines: readonly Inline[]): Block | null {
+  if (!showsSomething(inlines)) return null;
+  const text = inlineText(inlines).trim();
+  if (block.image === undefined) return { ...block, inlines, text };
+  const picture = inlines.find((inline) => inline.kind === "image");
+  if (picture === undefined) return null;
+  return { ...block, inlines, text, image: { ...block.image, caption: picture.text.trim() } };
+}
+
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+function filterTable(block: Block, table: TableContent, variant: string): Block {
+  const head = kept(table.head, (row) => filterRow(row, variant));
+  const body = kept(table.body, (row) => filterRow(row, variant));
+  let next = block;
+  if (head !== table.head || body !== table.body) {
+    const text = [...head, ...body]
+      .map((row) => row.map((cell) => cell.text).join(" | "))
+      .join("\n");
+    next = { ...next, table: { head, body }, text };
+  }
+  const written = block.captionInlines ?? [];
+  const captionInlines = filterInlines(written, variant);
+  if (captionInlines !== written) {
+    const caption = inlineText(captionInlines).trim();
+    const captioned = { ...next, caption, captionInlines };
+    if (caption === "") {
+      const bare: Mutable<Block> = captioned;
+      delete bare.caption;
+      delete bare.captionInlines;
+      next = bare;
+    } else next = captioned;
+  }
+  return next;
+}
+
+/**
+ * One block as the variant holds it, or null where nothing of it is left.
+ *
+ * A block emptied by the filter goes too. An empty heading, quote or bullet
+ * would show the reader that something was taken out, and where.
+ */
 function filterBlock(block: Block, variant: string): Block | null {
   if (!belongs(block.variants, variant)) return null;
 
   const inlines = filterInlines(block.inlines, variant);
-  if (inlines !== block.inlines) return { ...block, inlines, text: inlineText(inlines).trim() };
+  if (inlines !== block.inlines) return withInlines(block, inlines);
+
+  if (block.table !== undefined) return filterTable(block, block.table, variant);
 
   const children = filterBlocks(block.children, variant);
   if (children !== block.children) {
-    return { ...block, children, text: children.map((child) => child.text).join("\n") };
+    const text = children.map((child) => child.text).join("\n");
+    if (block.video !== undefined) {
+      const video = filterVideo(block.video, block.children, children);
+      return { ...block, children, text, video };
+    }
+    return children.length === 0 ? null : { ...block, children, text };
   }
 
   if (block.items !== undefined) {
     const items = kept<ListItem>(block.items, (item) => {
       const blocks = filterBlocks(item.blocks, variant);
-      return blocks === item.blocks ? item : { ...item, blocks };
+      if (blocks === item.blocks) return item;
+      return blocks.length === 0 ? null : { ...item, blocks };
     });
     if (items !== block.items) {
       const text = items.map((item) => item.blocks.map((held) => held.text).join(" ")).join("\n");
-      return { ...block, items, text };
-    }
-  }
-
-  if (block.table !== undefined) {
-    const head = kept(block.table.head, (row) => filterRow(row, variant));
-    const body = kept(block.table.body, (row) => filterRow(row, variant));
-    if (head !== block.table.head || body !== block.table.body) {
-      const text = [...head, ...body]
-        .map((row) => row.map((cell) => cell.text).join(" | "))
-        .join("\n");
-      return { ...block, table: { head, body }, text };
+      return items.length === 0 ? null : { ...block, items, text };
     }
   }
   return block;
@@ -119,6 +198,30 @@ function filterBlock(block: Block, variant: string): Block | null {
 
 function filterBlocks(blocks: readonly Block[], variant: string): readonly Block[] {
   return kept(blocks, (block) => filterBlock(block, variant));
+}
+
+/** A run of blocks without the easter eggs of these ids. */
+function withoutEggs(blocks: readonly Block[], ids: ReadonlySet<string>): readonly Block[] {
+  return kept(blocks, (block) => {
+    if (block.kind === "div" && hasClass(block, "egg") && ids.has(block.attributes.id ?? "")) {
+      return null;
+    }
+    const children = withoutEggs(block.children, ids);
+    return children === block.children ? block : { ...block, children };
+  });
+}
+
+/**
+ * The blocks without every easter egg whose marker the filter took out.
+ *
+ * An egg belongs to the passage its marker sits in, as a footnote does. The
+ * author's own orphans stay, for the sidebar to name.
+ */
+function withoutOrphanedEggs(chapter: Chapter, blocks: readonly Block[]): readonly Block[] {
+  const { matched } = analyseEggs(chapter);
+  const { orphanBlocks } = analyseEggs({ ...chapter, blocks });
+  const orphaned = new Set(orphanBlocks.filter((id) => matched.has(id)));
+  return orphaned.size === 0 ? blocks : withoutEggs(blocks, orphaned);
 }
 
 /** Every note label a run of blocks refers to, wherever the mark sits. */
@@ -154,16 +257,16 @@ function reachable(
 /**
  * A chapter with everything outside one variant gone.
  *
- * A marked block or span goes whole, with what it holds. A footnote goes when
- * its last mark went with a removed passage: its text belongs to that passage.
- * A note nothing refers to stays, since no variant took it out.
+ * Whatever is marked goes whole, with what it holds. A footnote goes when its
+ * last mark went with a removed passage, since its text belongs to that passage, and an
+ * easter egg goes with its marker. A note nothing refers to stays, since no variant took it out.
  *
  * `null` names no variant and changes nothing. A chapter with nothing to
  * remove is handed back as it is.
  */
 export function chapterInVariant(chapter: Chapter, variant: string | null): Chapter {
   if (variant === null) return chapter;
-  const blocks = filterBlocks(chapter.blocks, variant);
+  const blocks = withoutOrphanedEggs(chapter, filterBlocks(chapter.blocks, variant));
 
   const filtered: Record<string, FootnoteDefinition> = {};
   let changed = blocks !== chapter.blocks;

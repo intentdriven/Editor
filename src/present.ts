@@ -34,6 +34,7 @@ import {
 import { buildDeck } from "./core/deck";
 import { parseChapter } from "./core/parse";
 import { DECK_CONFIG, renderSlides } from "./core/render/slides";
+import type { Chapter } from "./core/tree";
 import { chapterInVariant, variantOrDefault } from "./core/variant";
 import { inShell, pendingDeck, readAsset, readBibliography, type DeckSource } from "./doctree";
 import Reveal, { type RevealEngine } from "./vendor/reveal/reveal.esm.js";
@@ -511,6 +512,26 @@ export function mountDeck(
   return true;
 }
 
+/**
+ * The window's title: the chapter's own, as the variant holds it.
+ *
+ * The shell reads its title from the file, where a heading may be marked for
+ * another audience, and the window's name is on the screen being shared. A
+ * chapter whose title went is named by its file, as one with no title is.
+ */
+export function windowTitle(
+  source: Pick<DeckSource, "text" | "chapterTitle" | "chapterPath">,
+  variant: string,
+): string {
+  const title = (chapter: Chapter): string | undefined =>
+    chapter.blocks.find((block) => block.kind === "heading" && block.level === 1)?.text;
+  const whole = parseChapter(source.text);
+  const shown = chapterInVariant(whole, variant);
+  if (shown === whole) return source.chapterTitle;
+  const file = source.chapterPath.split("/").pop() ?? source.chapterPath;
+  return title(shown) ?? file.replace(/\.[^.]*$/, "");
+}
+
 /** Build and show the deck the shell is holding. */
 export async function show(source: DeckSource, started: boolean): Promise<boolean> {
   const assets = await readAssets(source.text, source.chapterPath);
@@ -518,7 +539,7 @@ export async function show(source: DeckSource, started: boolean): Promise<boolea
   // deck at the lectern is the deck at the link, blocks and all.
   const variant = variantOrDefault(source.variant);
   const citations = await citationsFor(source.text, variant);
-  document.title = source.chapterTitle;
+  document.title = windowTitle(source, variant);
   return mountDeck(
     document,
     deckFragment(source.text, dataResolver(assets), variant, citations),

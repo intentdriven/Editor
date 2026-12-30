@@ -648,6 +648,8 @@ export function createApp(root: HTMLElement, services: AppServices): App {
    */
   function toggleSidebar(): void {
     sidebar.toggle();
+    // Whatever asked for it, the keyboard never stays in a tree that is gone.
+    if (!sidebar.open && focus.pane === "sidebar") focus.toEditor();
   }
 
   const layout = document.createElement("div");

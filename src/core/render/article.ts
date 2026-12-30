@@ -226,7 +226,9 @@ export function renderDocumentContents(
       // list otherwise names a distinct heading.
       const label = `<span class="part">${escapeText(group.part)}</span>`;
       const chapterItems = group.chapters.map((entry) => chapterItem(entry)).join("");
-      return `<li>${label}<ol>${chapterItems}</ol></li>`;
+      // A Part none of whose chapters has a heading here has nothing to list,
+      // and its name alone would tell a reader of one audience about another.
+      return chapterItems === "" ? "" : `<li>${label}<ol>${chapterItems}</ol></li>`;
     })
     .join("");
   return items === "" ? "" : `<nav class="contents"><ol>${items}</ol></nav>`;

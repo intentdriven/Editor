@@ -47,10 +47,9 @@ export interface RenderContext {
   /**
    * The variant being rendered; null or absent renders every variant.
    *
-   * Blocks are filtered before they reach a renderer. Inline spans are not,
-   * because a span is inside a block that belongs to every variant — so the
-   * filter has to happen here, or a `.variant` span reaches a rendering it was
-   * marked out of.
+   * A chapter is filtered by `chapterInVariant` before it reaches a renderer,
+   * so there is nothing left here to remove. The inline check below stays as
+   * a second lock, for a caller that hands over a run it has not filtered.
    */
   readonly variant?: string | null;
   /**

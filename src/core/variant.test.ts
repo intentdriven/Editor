@@ -198,3 +198,109 @@ describe("chapterInVariant", () => {
     expect(Object.keys(chapter.footnotes)).toEqual(["n"]);
   });
 });
+
+describe("a mark on anything a chapter can hold (iss-2612302126240882)", () => {
+  const talk = '{.variant variant="talk"}';
+  const table = "| Head |\n|---|\n| Cell |";
+  const shapes: Record<string, string> = {
+    "a heading": `## SECRET ${talk}`,
+    "the second line of a title": `# Chapter\n# SECRET ${talk}`,
+    "a paragraph": `SECRET words. ${talk}`,
+    "a paragraph marked on its next line": `SECRET words.\n${talk}`,
+    "a picture": `![Seen](SECRET.png)${talk}`,
+    "a picture in a sentence": `Look ![Seen](SECRET.png)${talk} here.`,
+    "bold text": `Some **SECRET**${talk} words.`,
+    "code in a sentence": `Some \`SECRET\`${talk} words.`,
+    "a link": `Some [words](https://example.com/SECRET)${talk} here.`,
+    "a code block": `\`\`\`js ${talk}\nSECRET\n\`\`\``,
+    "a list item": `- Shown\n- SECRET ${talk}`,
+    "a whole list": `- SECRET\n- SECRET\n${talk}`,
+    "a paragraph in a quote": `> SECRET ${talk}`,
+    "a table cell": `| Head | SECRET ${talk} |\n|---|---|\n| Cell | SECRET ${talk} |`,
+    "a whole table": `| SECRET |\n|---|\n| SECRET |\n\n${talk}`,
+    "a table by its caption": `| SECRET |\n|---|\n| SECRET |\n\n: SECRET ${talk}`,
+    "a span in a table's caption": `${table}\n\n: Shown [SECRET]${talk}`,
+    "a span in a picture's caption": `![Shown [SECRET]${talk}](a.png)`,
+    "a span in the caption of a picture in a sentence": `Look ![Shown [SECRET]${talk}](a.png) here.`,
+    "a picture by the end of its caption": `![SECRET ${talk}](a.png)`,
+    "a span in an inline note": `Words^[Shown [SECRET]${talk}] here.`,
+    "an inline note by its end": `Words^[SECRET ${talk}] here.`,
+    "a picture's caption in an inline note": `Words^[See ![Shown [SECRET]${talk}](a.png)] here.`,
+    "an inline note in a table's caption": `${table}\n\n: Shown^[A [SECRET]${talk} note]`,
+    "a footnote's paragraph": `Words[^n] here.\n\n[^n]: SECRET ${talk}`,
+    "a div in a video block": `::: {.video}\n- remote: https://example.com/shown.mp4\n\n::: {.variant variant="talk"}\n- local: SECRET.png\n:::\n:::`,
+    "a source in a video block": `::: {.video}\n- remote: https://example.com/shown.mp4\n- local: SECRET.png ${talk}\n:::`,
+    "a span in a video block": `::: {.video}\n- remote: https://example.com/shown.mp4\n- local: [SECRET.png]${talk}\n:::`,
+  };
+
+  for (const [name, shape] of Object.entries(shapes)) {
+    it(`leaves out ${name}, and shows it to its own audience`, () => {
+      const text = shape.startsWith("# ") ? `${shape}\n\nShown.\n` : `# Chapter\n\nShown.\n\n${shape}\n`;
+      const other = published(text, "full");
+      const plan = JSON.stringify(assetPlan(documentOf(text), "full"));
+      for (const page of [other.article, other.deck, plan]) expect(page).not.toContain("SECRET");
+      expect(other.article).toContain("Shown.");
+      expect(other.article + other.deck).not.toContain(".variant");
+
+      const own = published(text, "talk");
+      expect(own.article).toContain("SECRET");
+      expect(own.article + own.deck).not.toContain(".variant");
+    });
+  }
+
+  it("never joins two title lines, or a table and a caption, marked for different audiences", () => {
+    const paper = '{.variant variant="paper"}';
+    const title = `# TALK ${talk}\n# PAPER ${paper}\n\nWords.\n`;
+    expect(published(title, "paper").article).not.toContain("TALK");
+    expect(published(title, "talk").article).not.toContain("PAPER");
+    const caption = `# T\n\n| PAPER |\n|---|\n| x |\n\n${paper}\n\n: TALK ${talk}\n`;
+    expect(published(caption, "talk").article).not.toContain("PAPER");
+    expect(published(caption, "paper").article).not.toContain("TALK");
+  });
+
+  it("keeps the other sources of a video block as they were written", () => {
+    const text = `# T\n\n::: {.video}\n- remote: https://example.com/a_b_c.mp4\n- local: SECRET.mp4 ${talk}\n:::\n`;
+    expect(published(text, "full").article).toContain("https://example.com/a_b_c.mp4");
+  });
+});
+
+describe("what is left around a removed passage (iss-2612302126241991)", () => {
+  it("lists no Part whose chapters are all for another audience", () => {
+    const source: DocumentSource = {
+      chapters: [
+        { path: "01-shown/01.md", chapter: parseChapter("# One\n\nWords.\n") },
+        {
+          path: "02-secret/01.md",
+          chapter: parseChapter('::: {.variant variant="talk"}\n# Two\n\nWords.\n:::\n'),
+        },
+      ],
+    };
+    const options = { title: "T", host: "site", bibliography: BIB } as const;
+    expect(renderVariant(source, "full", options).article).not.toMatch(/secret/i);
+    expect(renderVariant(source, "talk", options).article).toMatch(/class="part">secret/i);
+  });
+
+  it("leaves no empty heading and no empty contents link", () => {
+    const text = '# Chapter\n\nWords.\n\n## [Only in the talk]{.variant variant="talk"}\n\nMore.\n';
+    const { article } = published(text, "full");
+    expect(article).not.toMatch(/<h2[^>]*>\s*<\/h2>/);
+    expect(article).not.toMatch(/<a [^>]*>\s*<\/a>/);
+    expect(article).toContain("More.");
+  });
+
+  it("takes an easter egg with its marker, picture and source included", () => {
+    const text = [
+      "# Chapter",
+      "",
+      'Words [a lamp [here]{.egg egg="lantern"}]{.variant variant="talk"} end.',
+      "",
+      '::: {#lantern .egg label="L"}',
+      "![Lamp](SECRET.png) [@beta]",
+      ":::",
+      "",
+    ].join("\n");
+    expect(JSON.stringify(assetPlan(documentOf(text), "full"))).not.toContain("SECRET");
+    expect(references(published(text, "full").article)).toEqual([]);
+    expect(JSON.stringify(assetPlan(documentOf(text), "talk"))).toContain("SECRET");
+  });
+});

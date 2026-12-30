@@ -19,6 +19,20 @@ hand. Run `npm run docs:canon` to rewrite them, and `npm run lint:docs` —
 which `npm run lint` also runs — to fail when this page has fallen behind the
 code.
 
+## Write for one audience
+
+A passage marked for a variant is left out of every other one: the page, the
+slides, the contents list, the notes, the sources and the files that go with
+it. The palette offers the div and the span. The same mark works on anything
+else that takes attributes, such as a heading, a picture or a list item:
+
+```markdown
+## Rehearsal notes {.variant variant="talk"}
+```
+
+A mark on a table's caption marks the whole table. A mark with no name belongs
+to no variant, so what it holds appears nowhere until you name one.
+
 ## Insert them from the palette
 
 Press `C-c i`, type a few letters of the name, and press Return. The form
