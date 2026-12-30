@@ -17,7 +17,7 @@
 
 import type { Outline, OutlineNode } from "./core/outline";
 import type { Chapter, DocumentTree, Part } from "./doctree";
-import { APP_NAME } from "./product";
+import { APP_NAME, RELEASE_STAGE } from "./product";
 
 /**
  * What a chapter carries, beyond its outline.
@@ -233,6 +233,14 @@ export function createSidebar(hooks: SidebarHooks): Sidebar {
   heading.className = "sidebar-heading";
   heading.textContent = APP_NAME;
 
+  const stage = document.createElement("span");
+  stage.className = "sidebar-stage";
+  stage.textContent = RELEASE_STAGE;
+
+  const title = document.createElement("div");
+  title.className = "sidebar-title";
+  title.append(heading, stage);
+
   const openButton = document.createElement("button");
   openButton.type = "button";
   openButton.className = "sidebar-open";
@@ -245,7 +253,7 @@ export function createSidebar(hooks: SidebarHooks): Sidebar {
   const body = document.createElement("div");
   body.className = "sidebar-body";
 
-  element.append(heading, openButton, body);
+  element.append(title, openButton, body);
 
   /** Which rows are open. Survives a redraw, which is what a reload needs. */
   const expanded = new Set<string>();

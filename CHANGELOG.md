@@ -3,6 +3,33 @@
 Every release is a dated heading below; the newest is first. Each line
 cites the record it reports.
 
+## 0.5.0 — 2026-12-30
+
+**Experimental.** The presentation editor under its public name, Towncat, with the editing area that splits, the faults found since 0.4.0 fixed, and its dependencies brought past their security advisories. It is the last planned release of this editor: the native app for Mac and iPad is planned to replace it as 0.6.0.
+
+### Added
+
+- **Split the editing area, the same as Emacs.** `C-x 2` and `C-x 3` divide the window holding the keyboard, `C-x 0` and `C-x 1` close windows, `C-x o` walks them, and `C-x {`, `C-x }` and `C-x ^` resize them. Two windows can show one chapter, and closing a window loses no edit. (itd-2609081931493520, spc-2609111105376860)
+
+### Changed
+
+- **The app is called Towncat.** The window, the menu, the sidebar, the dialogs and the guides say so. Its settings stay where they are, because the identifier the system knows it by is unchanged.
+- **It says that it is experimental**, beside its name in the sidebar and in the About window.
+- **Switching chapter asks nothing.** The chapter keeps its unsaved edits and is still marked unsaved; quitting, opening something else and `C-x C-k` ask as before. (iss-2609111123510084)
+
+### Fixed
+
+- **A page for one audience shows nothing marked for another.** Its contents list, reference list and footnotes were read from the whole chapter, so a hidden heading, note or source could appear. The chapter is filtered once, before anything reads it. (iss-2609151509281407, iss-2609151509287105, iss-2609151509281307, iss-2609151509292287)
+- **The preview and the deck window agree with a publish** when a document declares no audiences: a marked passage is left out of all three. (iss-2609151509280846)
+- **`M-x` opens from the sidebar.** It did nothing there, and the name typed after it ran the sidebar's own keys. (iss-2609151454305437)
+- **Only the window in use shows a cursor.** The others drew a hollow one. (iss-2609151435219952)
+- **Opening another folder or document asks before it discards unsaved chapters**, and names every one of them. (iss-2609120527458643)
+
+### Security
+
+- `rustls` and eight further Rust packages move to versions past their published advisories. (iss-2609150804136997, iss-2612302102248483)
+- The seven checks run on every pull request, and the workflow that verifies the published site runs for the first time. (iss-2612302057235416)
+
 ## 0.4.0 — 2026-09-10
 
 The keyboard's own release, cut from the maintainer's second sitting at the 0.3.1 app. It settles a vocabulary question the sitting opened — Editor follows GNU Emacs's default bindings wherever Emacs has one, rather than the `C-x`/`C-c` redesign first proposed — and ships the four additions that settlement asked for, plus aligned Markdown tables and a cat on a rainbow trail. It answers one critical bug that left the sidebar unreachable, eleven further findings, and one regression an independent review caught in this cut's own work. Two architecture decisions are recorded. Every line below cites the record it reports; each intent names its closed spec.

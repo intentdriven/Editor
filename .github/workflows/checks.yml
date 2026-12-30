@@ -4,8 +4,9 @@
 # side by side. No secret, no token and no `secrets.*` reference appears in
 # this file, and nothing here publishes anything.
 #
-# Actions are pinned by full commit SHA and downloaded tools by version and
-# SHA-256, so a moved tag or a replaced file cannot change what runs here.
+# Actions are pinned by full commit SHA, and cargo-audit and abcd by version
+# and SHA-256, so a moved tag or a replaced file cannot change them. Rust is
+# pinned by version; Node follows the newest release of its major version.
 name: checks
 
 on:

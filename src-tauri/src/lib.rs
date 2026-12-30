@@ -276,6 +276,7 @@ fn install_menu<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<(
     let app_menu = SubmenuBuilder::new(app, PRODUCT_NAME)
         .about(Some(AboutMetadata {
             name: Some(PRODUCT_NAME.to_string()),
+            credits: Some("Experimental".to_string()),
             ..Default::default()
         }))
         .separator()

@@ -85,6 +85,21 @@ body {
   display: none;
 }
 
+.sidebar-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.sidebar-stage {
+  padding: 1px 7px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
 .sidebar-heading {
   margin: 0;
   font-size: 13px;

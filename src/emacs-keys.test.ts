@@ -1331,6 +1331,7 @@ describe("Editor's own chords", () => {
   it("welcomes the author to Towncat while keeping the editor pane name", () => {
     expect(documentText(app.view).split("\n")[0]).toBe("# Towncat");
     expect(host.querySelector(".sidebar-heading")?.textContent).toBe("Towncat");
+    expect(host.querySelector(".sidebar-stage")?.textContent).toBe("Experimental");
     expect(host.querySelector(".modeline-pane")?.textContent).toBe("[Editor]");
     expect(bindingById("quit")?.label).toBe("Quit Towncat");
   });
