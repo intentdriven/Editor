@@ -493,9 +493,16 @@ body {
   border-color: var(--accent);
 }
 
-/* Nothing draws a caret in a window that is not focused — CodeMirror's own
-   drawSelection hides it — but the active line is decorated whatever the focus,
-   and two highlighted lines read as two windows listening. */
+/* Nothing draws a caret in a window that is not the selected one.
+   CodeMirror's drawSelection hides its own, but the Emacs keymap draws a block
+   caret in a layer beside it and leaves a hollow one behind, so that layer is
+   hidden here. */
+.editor-window[data-focused="no"] .cm-vimCursorLayer {
+  display: none;
+}
+
+/* The active line is decorated whatever the focus, and two highlighted lines
+   read as two windows listening. */
 .editor-window[data-focused="no"] .cm-activeLine {
   background: transparent;
 }

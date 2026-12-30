@@ -1570,6 +1570,22 @@ describe("what can follow the prefix, from a pane the text cannot hear", () => {
     expect(app.focus.pane).toBe("sidebar");
   });
 
+  it("opens the command palette on M-x from the tree (iss-2609151454305437)", async () => {
+    await mount();
+    const before = documentText(app.view);
+    press(app, "C-x o");
+    expect(app.focus.pane).toBe("sidebar");
+
+    expect(pressAt(app.sidebar.element, "M-x")).toBe(true);
+
+    // The palette has the keyboard, so the letters of a command's name reach
+    // it: `h` in the tree hides the tree, and the rest went into the chapter.
+    expect(app.focus.pane).toBe("panel");
+    expect(document.querySelector(".command-palette, .overlay")).not.toBeNull();
+    expect(app.sidebar.open).toBe(true);
+    expect(documentText(app.view)).toBe(before);
+  });
+
   it("leaves F1 unclaimed in the tree and in a panel", async () => {
     await mount();
     expect(bindingById("keys-panel")?.chords).toContain("F1");

@@ -84,9 +84,9 @@ the surface answers without leaving the text.
 
 Two kinds of row are left out. A chord the window's menu answers, marked `menu`
 in the keys panel, has no command behind it in the page, so offering it would
-be a dead end. A chord the sidebar answers is the tree's: `M-x` is open over
-the text, and a row that moves a cursor in a pane you are not in belongs to
-that pane. Reach those by giving the tree the keyboard with `C-x o`. Once
+be a dead end. A chord the sidebar answers is the tree's: a command chosen
+from `M-x` runs on the text, even when you open the palette from the sidebar,
+and a row that moves the tree's cursor belongs to the tree. Reach those by giving the tree the keyboard with `C-x o`. Once
 there, `h` hides the sidebar again and hands the keyboard straight back to
 the text.
 

@@ -96,7 +96,8 @@ Press `M-x` and type a few letters of what you want.
 The palette lists every command the text answers — every row of the binding
 table the editing surface owns — and every construct the insert palette offers,
 filtered as you type. The sidebar's own chords are not in it: they are answered
-by the tree, and `M-x` opens over the text. Three kinds of typing reach a
+by the tree. `M-x` opens from the text and from the sidebar, and the command
+runs on the text either way. Three kinds of typing reach a
 row: the start of its label, the start of any word in its label, and the
 initials of those words, so `tw` reaches **Transpose words**. Its Emacs name
 works too, so `dabbrev` reaches **Expand the word from the document**.

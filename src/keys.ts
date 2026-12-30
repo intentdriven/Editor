@@ -1704,8 +1704,10 @@ export function withoutSuppressed<T extends KeymapSpec>(
  * Two editor rows are answered by every pane, because neither is about the
  * pane it is pressed in: `other-window`, the chord that leaves a pane, and
  * `toggle-sidebar`, the chord that shows and hides the tree from wherever the
- * keyboard is (`itd-2609091722296239`). They are the rows whose scope is not
- * the whole story, and their chords collide with nothing in either scope.
+ * keyboard is (`itd-2609091722296239`). The tree answers a third,
+ * `command-palette`, so a command can be run by name without leaving it first.
+ * They are the rows whose scope is not the whole story, and their chords
+ * collide with nothing in either scope.
  */
 export type BindingScope = "editor" | "sidebar";
 

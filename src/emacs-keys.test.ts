@@ -394,6 +394,8 @@ describe("the binding table", () => {
     const everywhere: Record<string, readonly string[]> = {
       "other-window": ["C-x o"],
       "toggle-sidebar": ["F2", "C-x C-b"],
+      // Answered by the tree as well as the text, though not by a panel.
+      "command-palette": ["M-x"],
     };
     for (const [id, expected] of Object.entries(everywhere)) {
       const row = bindingById(id);

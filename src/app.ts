@@ -621,6 +621,9 @@ export function createApp(root: HTMLElement, services: AppServices): App {
     toggleSidebar: () => {
       toggleSidebar();
     },
+    openCommandPalette: () => {
+      openCommandPalette(view(), { host: overlayHost, announce });
+    },
     announce: (text) => {
       announce(text);
     },
