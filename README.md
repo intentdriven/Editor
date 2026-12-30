@@ -23,12 +23,12 @@ files on your Mac.
 3. Open **System Settings > Privacy & Security**, find the message about Towncat
    and choose **Open Anyway**.
 
-The app is built for Macs with Apple silicon and for Intel Macs. The release
-page lists the known faults.
+The app is built on macOS 15 for Macs with Apple silicon and for Intel Macs.
+Older versions of macOS are untested. The release page lists the known faults.
 
 ## Example
 
-Save this note as `harbour.md`. In Towncat, press `C-x C-o`, choose **A single
+Save this note as plain text in a file called `harbour.md`. In Towncat, press `C-x C-o`, choose **A single
 file** and pick it. `C` is the Control key.
 
 ```markdown
@@ -84,7 +84,7 @@ keep track of abcd-managed repositories.
 
 <!-- /web:intro -->
 
-Its guides are here already:
+Its guides are here to read ahead; they need the native app's code:
 [write in the native app](docs/how-to/use-the-native-editor.md) and
 [run it on an iPhone or iPad](docs/how-to/test-editor-on-iphone-and-ipad.md).
 

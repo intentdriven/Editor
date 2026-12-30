@@ -4,8 +4,8 @@ In this tutorial you create a document, write a few lines, add a divider
 slide, project the deck, and dry-run a publish. Nothing you do here leaves
 your machine.
 
-It takes about twenty minutes. You need Towncat running: `npm run tauri dev`
-from the repository root.
+It takes about twenty minutes. Open Towncat first. In a checkout of the
+repository, `npm run tauri dev` starts it.
 
 ## 1. Create a document
 
