@@ -1,6 +1,6 @@
 # How to move through the outline
 
-Editor treats a chapter's headings as an outline, the way Emacs's Markdown
+Towncat treats a chapter's headings as an outline, the way Emacs's Markdown
 mode and Org mode do: move between them, fold a section out of the way,
 promote or demote a heading with everything under it, move a section past
 its neighbour, narrow the window to one section, and find every line that
@@ -76,7 +76,7 @@ A selection becomes the link's label or the image's alt text; with nothing
 selected, the cursor lands between the square brackets instead, ready for
 you to type it.
 
-`C-c l` is Editor's own chord, on the same terms as previous-heading above:
+`C-c l` is Towncat's own chord, on the same terms as previous-heading above:
 Markdown mode's own `C-c C-l` already publishes the document (see
 [Connect the production repository](how-to-connect-the-production-repository.md)).
 
@@ -92,9 +92,9 @@ second press (see
 
 Press `C-x C-k` to close the open chapter. With nothing unsaved, the window
 returns to no chapter open and the sidebar and the folder stay exactly
-where they were. With unsaved edits, Editor asks first, in the window
+where they were. With unsaved edits, Towncat asks first, in the window
 rather than a system dialog, so `C-g` or Escape put you back in the text
-with the edits intact. `C-x C-k` is Editor's own chord: Emacs's own
+with the edits intact. `C-x C-k` is Towncat's own chord: Emacs's own
 `kill-buffer` sits on the bare `C-x k`, which already shows the key log
 (see [Find and change the keys](how-to-find-and-change-the-keys.md)).
 

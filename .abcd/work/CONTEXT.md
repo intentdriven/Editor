@@ -6,10 +6,16 @@ session state in `../.work.local/NEXT.md` (local, untracked).
 
 ## What this repo is
 
-Editor is a lightweight Markdown editor for notes and presentations. It is
-public on GitHub under the maintainer's account and licensed MIT.
+Towncat is a lightweight Markdown editor for notes and presentations. It is
+public on GitHub under the maintainer's organisation and licensed MIT. The code
+still says "editor" in its package names and its bundle identifier.
 
 ## Current phase
+
+Release 0.5.0 is this editor under its public name, marked experimental, with
+window splitting and the faults found since 0.4.0 fixed. It is the last planned
+release of the TypeScript and Rust editor: the native app for Mac and iPad is
+planned to replace it as 0.6.0.
 
 Phases one and two have shipped, and the keyboard work that followed them:
 twenty-seven intents under `../development/intents/shipped/`, each with its
@@ -31,8 +37,7 @@ follow it; Markdown tables stay aligned as they are typed, with `C-c C-t` to
 stop that for the session; and a cat on a rainbow trail marks the caret's
 progress through the chapter at 1280 CSS pixels and wider.
 
-Window splitting is on `main`, landed by pull request on 2026-09-15 and not
-yet cut as a release. `C-x 2` and `C-x 3` divide the window holding the
+Window splitting landed by pull request on 2026-09-15 and ships in 0.5.0. `C-x 2` and `C-x 3` divide the window holding the
 keyboard, `C-x 0` and `C-x 1` close windows, `C-x o` walks them, and `C-x {`,
 `C-x }` and `C-x ^` resize them, with the same floor a pointer drag on a
 divider respects. A chapter is a buffer the application holds with zero or
@@ -44,9 +49,7 @@ ingested: every mechanism criterion is met, and the six that are drawn
 geometry or assistive technology are inconclusive until a person sits at the
 keyboard.
 
-Releases 0.1.0 to 0.4.0 are cut in `CHANGELOG.md` and tagged; the repository
-is pushed and `main` matches the remote. The next cut carries window
-splitting. The app builds as a release bundle. The maintainer's example documents are local test material
+Releases 0.1.0 to 0.4.0 are cut in `CHANGELOG.md` and tagged. The app builds as a release bundle. The maintainer's example documents are local test material
 under the gitignored `examples/` folder, and nothing committed names one; a
 harness runs every local document through the article and the deck.
 
@@ -61,16 +64,16 @@ Phase three is planned. Bringing a single-file manuscript in
 (`itd-2609051335529787`, spec `spc-2609151652321002`) and writing one text
 for two audiences (`itd-2609051335537470`, spec `spc-2609151823595737`) each
 passed two adversarial reviews and the maintainer's planning interview on
-2026-09-15, and both report READY. The second carries five defects the
-reviews found in the shipped variant handling; the build that lands it
-resolves them.
+2026-09-15, and both report READY. The five defects those reviews found in the
+shipped variant handling are fixed in 0.5.0.
 
-`abcd docs lint` is the seventh gate command, armed with the present-tense
+`abcd lint docs` is the seventh gate command, armed with the present-tense
 token family so that its green means the documentation rule was checked.
-Eight issues are open, all captured on 2026-09-15: two from the splitting
-acceptance run that want a decision (the unfocused window's hollow caret,
-`M-x` unanswered in the sidebar), five variant leaks and a brief-versus-tree
-gap that the two-audiences build resolves, and a commit-trailer lapse.
+Eight issues are open: a commit-trailer lapse from 2026-09-15, a later
+`markdown-it` release to move to once it has aged, development tools that
+`npm audit` reports, a footnote that refers to itself, a block after a bullet
+on a footnote's first line, a block in a list item that is never closed, two
+rare shapes in which a marked block ends early, and the line a refusal names.
 
 ## Sharp edges
 

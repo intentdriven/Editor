@@ -64,6 +64,7 @@ import {
 import { drawWindowGrid, measureSplit } from "./window-grid";
 import { BINDINGS, scopeOf } from "./keys";
 import { openPrefixHelp, prefixHelpNeedsAPrefix } from "./prefix-help";
+import { APP_NAME, QUIT_LABEL } from "./product";
 import type {
   Chapter,
   ChapterBatch,
@@ -273,7 +274,7 @@ export interface App {
 
 /** The placeholder text a fresh window shows. */
 const WELCOME = [
-  "# Editor",
+  `# ${APP_NAME}`,
   "",
   "Open a document folder with `C-x C-f`, or the Open folder button.",
   "Save the chapter you are editing with `C-x C-s`.",
@@ -621,6 +622,9 @@ export function createApp(root: HTMLElement, services: AppServices): App {
     toggleSidebar: () => {
       toggleSidebar();
     },
+    openCommandPalette: () => {
+      openCommandPalette(view(), { host: overlayHost, announce });
+    },
     announce: (text) => {
       announce(text);
     },
@@ -644,6 +648,8 @@ export function createApp(root: HTMLElement, services: AppServices): App {
    */
   function toggleSidebar(): void {
     sidebar.toggle();
+    // Whatever asked for it, the keyboard never stays in a tree that is gone.
+    if (!sidebar.open && focus.pane === "sidebar") focus.toEditor();
   }
 
   const layout = document.createElement("div");
@@ -1381,7 +1387,7 @@ export function createApp(root: HTMLElement, services: AppServices): App {
     openListOverlay<ListEntry>({
       host: overlayHost,
       className: "confirm",
-      label: "Quit Editor",
+      label: QUIT_LABEL,
       paneLabel: "Quit",
       rowKey: "choice",
       question: unsavedQuestion(),

@@ -1,7 +1,7 @@
-# Editor documentation
+# Towncat documentation
 
-Editor is a lightweight Markdown editor for notes and presentations. You keep a
-document as a folder of Markdown files; Editor gives you an editing surface with
+Towncat is a lightweight Markdown editor for notes and presentations. You keep a
+document as a folder of Markdown files; Towncat gives you an editing surface with
 Emacs keys, a deck you can project, and one press that publishes both the talk
 and the article to a link you can send.
 
@@ -10,7 +10,7 @@ kind of thing, so you always know which to open.
 
 ## Tutorial
 
-Learning-oriented. Start here if you have not used Editor before.
+Learning-oriented. Start here if you have not used Towncat before.
 
 - [Your first talk](tutorial-your-first-talk.md) — open one of the bundled
   examples, edit it with a few chords, insert a divider, project it, and dry-run
@@ -21,17 +21,17 @@ Learning-oriented. Start here if you have not used Editor before.
 Task-oriented. Open one when you have something specific to do.
 
 - [Start a new document](how-to-start-a-new-document.md) — the New document
-  panel, and the smallest folder Editor will write for you.
+  panel, and the smallest folder Towncat will write for you.
 - [Open a file or a folder](how-to-open-a-file-or-a-folder.md) — the one
   chord that opens a document folder or a single Markdown file, and what a
   bare file opens as.
 - [Find and change the keys](how-to-find-and-change-the-keys.md) — the keys
-  panel, the key log, and the chords Editor deliberately answers with nothing.
+  panel, the key log, and the chords Towncat deliberately answers with nothing.
 - [Edit prose with Emacs commands](how-to-edit-prose-with-emacs-commands.md) —
   reflow a paragraph, move by sentence, complete a word from the document, and
   run any command by name from `M-x`.
 - [Write a table](how-to-write-a-table.md) — let the columns square
-  themselves up as you type, the four tables Editor leaves alone, what happens
+  themselves up as you type, the four tables Towncat leaves alone, what happens
   to a wide character and to a long cell, and the chord that turns alignment
   off for the session.
 - [Split the editing area](how-to-split-the-editing-area.md) — divide the
@@ -41,7 +41,7 @@ Task-oriented. Open one when you have something specific to do.
   fold, promote, demote and move a heading, narrow to a section, switch
   chapter by name, and find every line that holds a word.
 - [Drop images, videos and files](how-to-drop-images-videos-and-files.md) —
-  what Editor does with each kind of dropped file, what it takes out of a
+  what Towncat does with each kind of dropped file, what it takes out of a
   picture, and what to do when a drop is refused.
 - [Connect the production repository](how-to-connect-the-production-repository.md)
   — set up the git repository and the static host that publishing pushes to.

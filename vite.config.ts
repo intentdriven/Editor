@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vite";
+import { appWindowTitle } from "./src/product";
 
 /**
  * Vite serves the frontend; Tauri points its dev window at this port and its
@@ -14,6 +15,7 @@ import { defineConfig } from "vite";
  */
 export default defineConfig({
   clearScreen: false,
+  plugins: [{ name: "app-window-title", transformIndexHtml: appWindowTitle }],
   server: {
     port: 1420,
     strictPort: true,

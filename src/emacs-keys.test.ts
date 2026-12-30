@@ -394,6 +394,8 @@ describe("the binding table", () => {
     const everywhere: Record<string, readonly string[]> = {
       "other-window": ["C-x o"],
       "toggle-sidebar": ["F2", "C-x C-b"],
+      // Answered by the tree as well as the text, though not by a panel.
+      "command-palette": ["M-x"],
     };
     for (const [id, expected] of Object.entries(everywhere)) {
       const row = bindingById(id);
@@ -1326,6 +1328,14 @@ describe("Editor's own chords", () => {
     host.remove();
   });
 
+  it("welcomes the author to Towncat while keeping the editor pane name", () => {
+    expect(documentText(app.view).split("\n")[0]).toBe("# Towncat");
+    expect(host.querySelector(".sidebar-heading")?.textContent).toBe("Towncat");
+    expect(host.querySelector(".sidebar-stage")?.textContent).toBe("Experimental");
+    expect(host.querySelector(".modeline-pane")?.textContent).toBe("[Editor]");
+    expect(bindingById("quit")?.label).toBe("Quit Towncat");
+  });
+
   it("saves the open chapter on C-x C-s", async () => {
     await app.openFolder("document");
     await app.openChapter(tree.root.chapters[0]!);
@@ -1705,6 +1715,7 @@ describe("Editor's own chords", () => {
     expect(pressSequence(app.view, "C-x C-c")).toBe(true);
     const confirm = document.querySelector(".confirm");
     expect(confirm).not.toBeNull();
+    expect(confirm?.getAttribute("aria-label")).toBe("Quit Towncat");
     expect(confirm?.textContent).toContain("Quit without saving");
     expect(confirm?.textContent).toContain("Keep editing");
     expect(quitCalls).toBe(0);

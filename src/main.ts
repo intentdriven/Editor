@@ -12,6 +12,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { confirm, open } from "@tauri-apps/plugin-dialog";
 
 import { createApp, type AppServices } from "./app";
+import { APP_NAME } from "./product";
 import { startDevHarness } from "./devharness";
 import { createDropTarget } from "./drop-target";
 import { documentText, revealLine } from "./editor";
@@ -89,7 +90,7 @@ const services: AppServices = {
   readDocumentMetadata,
   readBibliography,
   confirmDiscard(question) {
-    return confirm(question, { title: "Editor", kind: "warning" });
+    return confirm(question, { title: APP_NAME, kind: "warning" });
   },
   reportDirty(dirty) {
     void setDirty(dirty);

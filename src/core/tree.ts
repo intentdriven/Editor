@@ -88,7 +88,10 @@ export interface Inline {
   readonly locator?: string;
   /** `footnote-reference` only: the label between `[^` and `]`. */
   readonly label?: string;
-  /** `span` only: the variant names the span belongs to, empty for all. */
+  /**
+   * The variant names the node belongs to, empty or absent for all. A span
+   * always says; any other node says only when the author marked it.
+   */
   readonly variants?: readonly string[];
 }
 
@@ -126,6 +129,8 @@ export interface VideoSource {
   readonly reference: string;
   /** Whether `role` is one of the four the canon names. */
   readonly known: boolean;
+  /** The one-based line it is written on, which is how a filter finds it. */
+  readonly line: number;
 }
 
 /** One cell of a pipe table. */
@@ -134,6 +139,8 @@ export interface TableCell {
   readonly text: string;
   readonly align: "left" | "center" | "right" | null;
   readonly header: boolean;
+  /** The variant names the cell belongs to, where the author marked it. */
+  readonly variants?: readonly string[];
 }
 
 /** A pipe table's rows, head and body kept apart. */
@@ -188,6 +195,8 @@ export interface Block {
   readonly items?: readonly ListItem[];
   /** `table` only: the text of a `: Caption` line following the table. */
   readonly caption?: string;
+  /** `table` only: what `caption` is the text of. */
+  readonly captionInlines?: readonly Inline[];
   /** `code` only: the fence's info string. */
   readonly info?: string;
   /** `comment` only: what sits between `<!--` and `-->`, trimmed. */
@@ -220,6 +229,25 @@ export interface Chapter {
   readonly blocks: readonly Block[];
   /** Definitions by label; an inline note's label is the number it was given. */
   readonly footnotes: Readonly<Record<string, FootnoteDefinition>>;
+  /**
+   * Where a variant mark may not hold what its author meant it to.
+   *
+   * What it was meant to hide is then still in the tree, for everyone, so a
+   * publish refuses the chapter rather than guess what it was.
+   */
+  readonly markFaults?: readonly MarkFault[];
+}
+
+/** One place a variant mark went wrong. */
+export interface MarkFault {
+  /** The one-based line to look at. */
+  readonly line: number;
+  /**
+   * `loose`: the mark on this line is attached to nothing. `open`: the div
+   * opened here is never closed, and is marked or has a marked div in it. `close`: the `:::`
+   * on this line closes no div, so a marked one above may end too early.
+   */
+  readonly kind: "loose" | "open" | "close";
 }
 
 /** Attributes with nothing set. */
@@ -233,6 +261,30 @@ export function hasClass(
   name: string,
 ): boolean {
   return node.attributes.classes.includes(name);
+}
+
+/**
+ * Whether an attribute set marks its node for a variant.
+ *
+ * `variant=` alone is a mark too. An author who left out the class, or
+ * mistyped it, named an audience, and reading that as "everyone" would publish
+ * what they were addressing to one.
+ */
+export function isMarked(attributes: Attributes): boolean {
+  return attributes.classes.includes("variant") || attributes.pairs["variant"] !== undefined;
+}
+
+/** A variant mark as an author types one, for finding it in plain text. */
+export const WRITTEN_MARK = /\{(?:[^{}]*[\s"'])?(?:\.variant(?![\w-])|variants?\s*=)/i;
+
+/** A class as the tree keeps it: `.Variant` and `.variant:` are `.variant` mistyped. */
+export function className(written: string): string {
+  return /^variant(?:[:.].*)?$/i.test(written) ? "variant" : written;
+}
+
+/** An attribute's name as the tree keeps it: `Variant=` and `variants=` are `variant=`. */
+export function pairName(written: string): string {
+  return /^variants?$/i.test(written) ? "variant" : written;
 }
 
 /**
@@ -255,9 +307,9 @@ export function parseAttributes(text: string): Attributes {
     if (marker === "#" && word !== undefined) {
       id = word;
     } else if (marker === "." && word !== undefined) {
-      classes.push(word);
+      classes.push(className(word));
     } else if (key !== undefined) {
-      pairs[key] = doubleQuoted ?? singleQuoted ?? bare ?? "";
+      pairs[pairName(key)] = doubleQuoted ?? singleQuoted ?? bare ?? "";
     }
     match = token.exec(inner);
   }

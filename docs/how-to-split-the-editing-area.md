@@ -1,6 +1,6 @@
 # How to split the editing area
 
-Divide the editing area into several windows inside the one Editor window, the
+Divide the editing area into several windows inside the one Towncat window, the
 way Emacs does. Two windows can show two chapters, or the same chapter twice —
 the introduction at the top of the page and the methods section at the bottom of
 it, both live, both editable, each keeping its own place.
@@ -17,7 +17,7 @@ nothing is written.
 A split is itself splittable, so press again to keep dividing. Only the window
 you are in changes size: its neighbours stay exactly where you put them.
 
-Editor refuses to make a window too narrow or too short to write in, and says
+Towncat refuses to make a window too narrow or too short to write in, and says
 **Too narrow to divide** or **Too short to divide** in the footer rather than
 producing a sliver. At the narrowest width the desktop window opens at, the area
 divides above and below once and never left and right.
@@ -59,7 +59,7 @@ Typing where the other window's cursor sits pushes that cursor along by what you
 typed, exactly as it would if the other window were scrolled somewhere else in
 the file. It never jumps to where you are typing.
 
-**Undo is per window.** This is the one place Editor diverges from Emacs, and it
+**Undo is per window.** This is the one place Towncat diverges from Emacs, and it
 is worth knowing before you meet it. Each window keeps its own undo history, so
 `C-/` in a window undoes the edits made *in that window*. `C-/` in a window that
 did nothing undoes nothing. And because an undo is itself a change, undoing in
@@ -93,7 +93,7 @@ is in, and the footer says the window's share of that division —
 `Window 2 of 4: 45%` — so a chord that landed and a chord that did not are told
 apart without looking.
 
-Editor stops at a size where a window is still readable and says **This window
+Towncat stops at a size where a window is still readable and says **This window
 cannot get any wider** rather than going past it.
 
 Three things surprise people, and all three are Emacs's:
@@ -120,5 +120,5 @@ The sidebar and any open panel are docked beside the editing area, not inside
 it. Neither divides, and neither becomes a window of the grid. `C-x o` visits
 them after the editing windows, as it always has.
 
-Editor makes no second desktop window. These are divisions inside the one
+Towncat makes no second desktop window. These are divisions inside the one
 window, as Emacs's are.

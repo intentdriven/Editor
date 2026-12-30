@@ -182,6 +182,8 @@ export interface FocusHooks {
    * and the editing surface already runs this same call from the same row.
    */
   toggleSidebar(): void;
+  /** Open the command palette, the same one the text opens from the same row. */
+  openCommandPalette(): void;
   /**
    * Say something in the modeline.
    *
@@ -258,6 +260,16 @@ const CYCLE_ID = "other-window";
  * application; this reader reaches it through `hooks.toggleSidebar`.
  */
 const TOGGLE_ID = "toggle-sidebar";
+
+/**
+ * The row the tree answers besides its own, because the palette is no pane's.
+ *
+ * Left to the text alone, `M-x` did nothing in the tree and the name typed
+ * after it did: `h` hid the tree and the rest went into the chapter
+ * (`iss-2609151454305437`). A panel does not answer it, since a panel holds a
+ * question of its own until it is closed.
+ */
+const PALETTE_ID = "command-palette";
 
 /**
  * The row that describes a prefix already in progress.
@@ -785,7 +797,7 @@ export function createFocusModel(hooks: FocusHooks): FocusModel {
 
   /** The rows this pane answers. */
   function answering(): readonly string[] {
-    if (pane === "sidebar") return [CYCLE_ID, TOGGLE_ID, ...SIDEBAR_IDS];
+    if (pane === "sidebar") return [CYCLE_ID, TOGGLE_ID, PALETTE_ID, ...SIDEBAR_IDS];
     // In a panel the reader answers the two rows that are not about the
     // panel — the chord that leaves it and the chord that shows or hides the
     // tree — and nothing else, so the panel's own keys, and the one cancel
@@ -801,12 +813,12 @@ export function createFocusModel(hooks: FocusHooks): FocusModel {
         cycle();
         return;
       case TOGGLE_ID:
+        // The application hands the keyboard back to the text where this hides
+        // the tree that holds it, whichever way the row was reached.
         hooks.toggleSidebar();
-        // Hiding the tree while the tree holds the keyboard leaves the
-        // keyboard in a pane that is no longer there, so it goes back to the
-        // text — the same place `h` (`sidebar-hide`, below) leaves it, by the
-        // same call. Hiding it from anywhere else moves nothing.
-        if (pane === "sidebar" && !sidebar.open) toEditor();
+        return;
+      case PALETTE_ID:
+        hooks.openCommandPalette();
         return;
       case "sidebar-next-node":
         sidebar.setCursor(sidebar.cursor + 1);

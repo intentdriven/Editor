@@ -3,7 +3,7 @@
 The article is the primary rendering: the whole document as one page, laid out
 in the manner of a Tufte essay — a generous measure, a margin for its notes,
 and a contents list that reaches every Part, Chapter, Section, and Sub-section.
-This page is what a preview shows you inside Editor, and what Bob and Carol
+This page is what a preview shows you inside Towncat, and what Bob and Carol
 read once you publish.
 
 ## Open the preview
@@ -12,13 +12,13 @@ Press `C-c C-v`.
 
 A second window opens — or comes to the front, if one is already open — and
 renders the whole document, every chapter in reading order, from the buffers
-Editor is holding. The open chapter previews its unsaved edits; every other
+Towncat is holding. The open chapter previews its unsaved edits; every other
 chapter previews the text on disk. Nothing is written: closing the window
 loses nothing, because the preview was never where the work lived. Pressing
 `C-c C-v` again refreshes the same window with the document as it now stands.
 
 The chord is also a row in the keys panel (`C-h b`) and reachable by name from
-`M-x`, like any other command Editor answers.
+`M-x`, like any other command Towncat answers.
 
 ## The contents list
 
@@ -154,7 +154,7 @@ carries neither the quotation nor a mark: both belong to the article alone.
 
 ## Moving through the article by keyboard
 
-With a keyboard attached, the same chords you already use in Editor move
+With a keyboard attached, the same chords you already use in Towncat move
 you through the article. `C-c C-n` moves to the next heading — a Chapter, a
 Section, or a Sub-section, in document order — and `C-c p` moves to the
 previous one; from either, `C-n`/`Down` and `C-p`/`Up` step through the
@@ -167,12 +167,12 @@ Whatever is open — the contents list, the search — `C-g` or `Escape` closes
 it and leaves you exactly where you were.
 
 Nothing here is a chord invented for this page: every one of them is a row
-in Editor's own binding table, so the deck at the lectern and the article
+in Towncat's own binding table, so the deck at the lectern and the article
 inside a single file move the same way. A small "Keyboard shortcuts" button
 sits at the top of the page for anyone who has not read the binding table;
 opening it (by the button, or `C-h b`) lists exactly the chords this page
 answers, with nothing shown that does not work. A chord not on that list
-does nothing here, whatever it does in Editor itself.
+does nothing here, whatever it does in Towncat itself.
 
 None of this is sent anywhere or remembered between visits: a search term
 lives only for as long as the search panel is open, and where you have

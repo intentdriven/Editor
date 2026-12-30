@@ -1,13 +1,13 @@
 # The Markdown canon
 
-Every construct Editor knows, the exact form to write, and what each of the
+Every construct Towncat knows, the exact form to write, and what each of the
 three renderings does with it.
 
-Nothing here is an invention of Editor's. Each construct is written in one of
+Nothing here is an invention of Towncat's. Each construct is written in one of
 Pandoc's five permitted forms — a fenced div with attributes, a heading
 attribute, an image attribute, a bracketed span attribute, or an HTML comment —
 or is Pandoc's own citation or footnote, which are not extensions at all. A
-tool that knows nothing about Editor reads a chapter and shows every word of
+tool that knows nothing about Towncat reads a chapter and shows every word of
 it.
 
 The two tables below are generated from the two tables the code itself reads:
@@ -18,6 +18,30 @@ placements. They cannot disagree with the program.
 hand. Run `npm run docs:canon` to rewrite them, and `npm run lint:docs` —
 which `npm run lint` also runs — to fail when this page has fallen behind the
 code.
+
+## Write for one audience
+
+A passage marked for a variant is left out of every other one: the page, the
+slides, the contents list, the notes, the sources and the files that go with
+it. The palette offers the div and the span. The same mark works on anything
+else that takes attributes, such as a heading, a picture or a list item:
+
+```markdown
+## Rehearsal notes {.variant variant="talk"}
+```
+
+A mark on a table's caption marks the whole table. A mark with no name belongs
+to no variant, so what it holds appears nowhere until you name one.
+
+A mark has to be attached to something: at the end of a heading or a paragraph,
+or right after a picture or a span. On a line of its own under a heading or a
+code block it marks nothing. Publishing and exporting refuse a chapter with such
+a mark, and name its line. They also refuse a marked block that is never closed,
+and a `:::` left over after a mark, because the passage may end in the wrong
+place. The preview does not refuse: it shows the passage to everyone. To show a
+mark as text, write it as code.
+
+A mark on either line of a two-line title marks the whole title.
 
 ## Insert them from the palette
 

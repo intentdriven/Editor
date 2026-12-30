@@ -25,7 +25,7 @@ panel or rebinding all read one source.
 The owner says where a chord is answered: `keymap` for the ones
 `@replit/codemirror-emacs` ships, `codemirror` for the ones CodeMirror's own
 `defaultKeymap`, `historyKeymap` and `searchKeymap` answer below it, `editor`
-for the ones Editor adds on top, `shell` for the ones the Tauri menu claims
+for the ones Towncat adds on top, `shell` for the ones the Tauri menu claims
 before the web view is consulted, and `app` for a chord reserved for a command
 another part of the application wires. `Cmd-O` is the only `shell` chord: it is
 the File menu's accelerator, so macOS resolves it and the page never sees the
@@ -151,7 +151,7 @@ keymap binds as well — `C-f`, `C-b`, `C-a`, `C-e`, `C-k`, `C-d`, `C-n`,
 alive. Every chord only the Emacs layer answers — `M-f`, `M-b`, `M-d`,
 `M-w`, `C-/`, `C-Space` — reached a handler that knew nothing, and an Option
 chord that matches nothing is then claimed by the guard above, which is why
-`M-f` did not even type an `ƒ`. Editor's own chords kept working because
+`M-f` did not even type an `ƒ`. Towncat's own chords kept working because
 `src/emacs.ts` binds them itself, in a call no one annotated.
 
 The fix is one setting, in `vite.config.ts`, applied to both halves of the
@@ -181,7 +181,7 @@ sets of chords.
 
 **Claimed.** The sweep dispatches every step of every chord in the table
 that carries a modifier and that the Emacs layer answers — the package's own
-bindings plus the ones Editor adds through the same handler, prefix sequences
+bindings plus the ones Towncat adds through the same handler, prefix sequences
 counted once and each of their steps pressed and checked — and
 asserts that each step leaves the keydown event with `preventDefault`
 called. That is what stops the browser acting on the chord as well. It does
@@ -202,7 +202,7 @@ Taken together they prove:
 - **Prefix sequences work as prefixes.** `C-x` opens a prefix state that the
   modeline reports in its own cell, `C-x h` completes to select-all, and
   `C-g` cancels a half-typed prefix.
-- **Editor's own chords reach Editor.** `C-x C-s` writes the open chapter,
+- **Towncat's own chords reach Towncat.** `C-x C-s` writes the open chapter,
   `C-x C-f` asks for a folder, and `C-x k` toggles the key log. A chord that
   finds no application mounted warns rather than doing nothing quietly.
 - **The modeline follows.** It shows the chapter, whether it is dirty, the
@@ -281,7 +281,7 @@ taking Tauri's default. macOS always shows a menu bar, so the question is
 which one; the default carries an Edit submenu whose `Cmd-Z`, `Cmd-X`,
 `Cmd-C`, `Cmd-V`, and `Cmd-A` accelerators are resolved by the system before
 the web view is consulted, and a View submenu that takes `Ctrl-Cmd-F`. The
-menu Editor installs has three submenus: the App submenu macOS requires,
+menu Towncat installs has three submenus: the App submenu macOS requires,
 a File submenu holding one item — Open Folder, on `Cmd-O` — and a Window
 submenu. Every other combination is left for the editing surface. The same
 setup step takes keyboard focus, so that the first chord typed is a fair
@@ -315,8 +315,8 @@ appear in the log at all was taken above the page: note where.
 | 12 | The same list in Safari on an iPad with a hardware keyboard | As many as survive | No shell there to claim anything, so this bounds what the single HTML file can offer |
 | 13 | `C-h b`, then `C-x ?` | The keys panel opens, lists every row of the table, and closes on Escape and on `C-g` | `C-h` is the chord at real risk: WebKit may read it as a backspace in editable content. If the log never shows `C-h`, the row keeps `C-x ?` and loses `C-h b` |
 | 14 | `C-c i` | The insert palette opens; three letters filter it; Return puts the form at the cursor | `C-c` is unbound in the shipped keymap and Control-c is not copy on macOS, but no real window has pressed it yet |
-| 15 | `M-%` | The search panel opens with the cursor in the replacement field | Alt-Shift on the `5` key. The package spells this binding in a notation its own key reader never produces, so Editor rebinds it; this row is what proves the rebinding reaches a real keyboard |
-| 16 | `C-x C-b`, then `C-x C-r` | The sidebar shows and hides; the document redraws from disk | Both are Editor's own chords on the `C-x` prefix; `C-x C-b` is Emacs's `list-buffers`, pointed at the chapter list |
+| 15 | `M-%` | The search panel opens with the cursor in the replacement field | Alt-Shift on the `5` key. The package spells this binding in a notation its own key reader never produces, so Towncat rebinds it; this row is what proves the rebinding reaches a real keyboard |
+| 16 | `C-x C-b`, then `C-x C-r` | The sidebar shows and hides; the document redraws from disk | Both are Towncat's own chords on the `C-x` prefix; `C-x C-b` is Emacs's `list-buffers`, pointed at the chapter list |
 | 17 | `C-x o` from the text, then `C-x o` again from the sidebar | The log shows both steps of each chord and claims both; the keyboard moves to the sidebar and back, and the modeline names the pane each time | Two readers, one prefix state: the first press is read by the editing surface, the second by the page's own reader, and a silent `o` after a live `C-x` is the reader failing rather than the platform. With the sidebar hidden the modeline says there is nowhere else to go, which is the chord working, not failing |
 | 18 | `F2` from the text, then `F2` again from inside the sidebar, then once more with a panel open | The tree shows, hides with the keyboard handed back to the text, and shows again with the panel untouched; the log claims every press | A function key is the one chord both readers can hear. macOS may claim `F2` for the display brightness on a keyboard without the `fn` layer inverted: a silent log line is the platform holding it, not the page |
 

@@ -1,7 +1,7 @@
 # How to cite from a bibliography file
 
 Keep a BibTeX file beside your document, name it once in `document.yaml`, and
-cite a key wherever you write. Editor completes the key as you type it, shows
+cite a key wherever you write. Towncat completes the key as you type it, shows
 what it resolves to on rest, and turns it into a numbered marker, a margin
 reference, and a generated reference list — in the article, the deck, and the
 printed page — with nothing further to type or keep in step.
@@ -16,7 +16,7 @@ citation_style: numeric
 ```
 
 `bibliography` names a `.bib` file relative to the document root — a plain
-BibTeX file, the same one a reference manager exports, and Editor strips its
+BibTeX file, the same one a reference manager exports, and Towncat strips its
 own protective braces and folds its common accent commands (`\'e`, `{\"o}`,
 and a dozen others) into the letters they draw, so what you see is the
 character, never the escape a reference manager wrote to reach it.

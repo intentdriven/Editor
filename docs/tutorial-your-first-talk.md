@@ -4,7 +4,7 @@ In this tutorial you create a document, write a few lines, add a divider
 slide, project the deck, and dry-run a publish. Nothing you do here leaves
 your machine.
 
-It takes about twenty minutes. You need Editor running: `npm run tauri dev`
+It takes about twenty minutes. You need Towncat running: `npm run tauri dev`
 from the repository root.
 
 ## 1. Create a document
@@ -15,11 +15,11 @@ Type a title — "The Lantern Papers" will do — then press **Choose folder…*
 and pick an empty folder. Press **Create**.
 
 The folder opens, the sidebar shows one Part and one Chapter, the chapter is
-open, and the cursor sits on a blank line beneath the heading Editor wrote
+open, and the cursor sits on a blank line beneath the heading Towncat wrote
 from your title.
 
 The bottom line of the window is the modeline. It names the chapter you are
-in, says whether it has unsaved changes, and is where Editor answers you. In a
+in, says whether it has unsaved changes, and is where Towncat answers you. In a
 window 1280 pixels wide or wider it also carries a short trail with a cat at
 its head, which sits where the cursor sits in the chapter: at the left end at
 the top, at the right end at the bottom. It is a decoration, it answers no key,
@@ -34,8 +34,8 @@ The editing surface answers Emacs chords. Try these:
 - `C-a` and `C-e` go to the beginning and the end of the line.
 - `C-Home` and `C-End` go to the beginning and the end of the chapter.
 
-Press `C-h b` to see every chord Editor answers, grouped by what it does. The
-panel closes with `C-g` or Escape, which is how every overlay in Editor closes.
+Press `C-h b` to see every chord Towncat answers, grouped by what it does. The
+panel closes with `C-g` or Escape, which is how every overlay in Towncat closes.
 
 ## 3. Write the opening
 
@@ -66,8 +66,8 @@ The heading now reads:
 ## Where it begins {.divider}
 ```
 
-That is all a divider is. Every construct Editor knows is written this way:
-plain Markdown that a tool knowing nothing about Editor still reads correctly.
+That is all a divider is. Every construct Towncat knows is written this way:
+plain Markdown that a tool knowing nothing about Towncat still reads correctly.
 Press `C-c i` and type a few letters to see the rest.
 
 Now try a slide split. Put the cursor at the end of a paragraph, press `C-c i`,
@@ -85,7 +85,7 @@ not from the file, so an unsaved edit projects. Move through it with the arrow
 keys or the space bar; press `Escape` for the overview.
 
 Press `s` to open the speaker notes beside the deck. The notes are the prose
-Editor put under the slide, plus the next slide's headline; press `s` again to
+Towncat put under the slide, plus the next slide's headline; press `s` again to
 close them and give the whole window back to the slide.
 
 Nothing was written anywhere. Close the window and the deck is gone; your
@@ -104,7 +104,7 @@ publish or export it.
 
 Press **Dry run**.
 
-Editor builds the version exactly as a real publish would: it computes the
+Towncat builds the version exactly as a real publish would: it computes the
 document's identity, the variant's token, and the version hash from the content
 alone, and lists every step. Then it stops. Nothing is written into a
 repository, nothing leaves the machine, and no link is minted.

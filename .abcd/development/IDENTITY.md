@@ -8,6 +8,6 @@ the conventions file's opening — renders from these three lines; a surface
 that says something else is drift, fixed by re-rendering from here or by
 deliberately changing this block.
 
-- **Title:** Editor
+- **Title:** Towncat
 - **Tagline:** A lightweight Markdown editor for notes and presentations.
-- **Pitch:** Editor is a small, fast Markdown editor for people who write notes and build presentations from the same plain-text files. It stays out of the way: no proprietary format, no cloud account, and nothing between you and the file on disk.
+- **Pitch:** Towncat is a small, fast Markdown editor for people who write notes and build presentations from the same plain-text files. It stays out of the way: no proprietary format, no cloud account, and nothing between you and the file on disk.

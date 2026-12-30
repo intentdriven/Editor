@@ -17,10 +17,12 @@
  */
 
 import MarkdownIt from "markdown-it";
-import type { PluginSimple, StateBlock, StateInline } from "markdown-it";
+import type { PluginSimple, StateBlock, StateInline, Token } from "markdown-it";
 import attrs from "markdown-it-attrs";
 import bracketedSpans from "markdown-it-bracketed-spans";
 import footnote from "markdown-it-footnote";
+
+import { pairName, WRITTEN_MARK } from "./tree";
 
 /** `:` — the fence character of a Pandoc fenced div. */
 const COLON = 0x3a;
@@ -62,6 +64,91 @@ function codeFenceAt(src: string, start: number, max: number): CodeFence | null 
   return { marker, length, params: src.slice(pos, max).trim() };
 }
 
+/** List markers at the start of a line, which may have a fence right after them. */
+const BULLETS = /^(?:(?:[-+*]|\d{1,9}[.)])[ \t]+)*/;
+
+/** The raw HTML that runs to an end of its own, over blank lines and fences. */
+const RAW_HTML: readonly (readonly [RegExp, RegExp])[] = [
+  [/^<!--/, /-->/],
+  [/^<(?:script|pre|style|textarea)(?=[\s>]|$)/i, /<\/(?:script|pre|style|textarea)>/i],
+  [/^<\?/, /\?>/],
+  [/^<!\[CDATA\[/, /\]\]>/],
+];
+
+/**
+ * The line that closes the div opened on `startLine`, or `endLine` for none.
+ *
+ * Colons inside a code fence, a comment or raw HTML are text, not fences. A
+ * chapter that shows the reader how to write a fenced div — and the canon's own
+ * chapter does — would otherwise close the div it is written inside, and
+ * everything after it would land in the wrong place: out of a variant's div,
+ * and so on every audience's page.
+ *
+ * A fence may stand right after a bullet, and then belongs to that list item
+ * and ends with it, closed or not.
+ */
+function closingLine(state: StateBlock, startLine: number, endLine: number): number {
+  const textOf = (line: number): string =>
+    state.src.slice(
+      (state.bMarks[line] ?? 0) + (state.tShift[line] ?? 0),
+      state.eMarks[line] ?? 0,
+    );
+  // Never below nothing: a footnote's lines may sit left of the block they are in.
+  const indentOf = (line: number): number =>
+    Math.max(0, (state.sCount[line] ?? 0) - state.blkIndent);
+  /** The indent the content of each open div needs, innermost last. */
+  const open = [0];
+  let code: (CodeFence & { readonly item: number }) | null = null;
+  for (let line = startLine + 1; line < endLine; line += 1) {
+    const whole = textOf(line);
+    const indent = indentOf(line);
+    if (code !== null && code.item > 0 && whole !== "" && indent < code.item) code = null;
+    if (code !== null) {
+      const end = codeFenceAt(whole, 0, whole.length);
+      if (
+        end !== null &&
+        (code.item > 0 || indent < 4) &&
+        end.marker === code.marker &&
+        end.length >= code.length &&
+        end.params.length === 0
+      ) {
+        code = null;
+      }
+      continue;
+    }
+    if (indent >= 4) continue;
+    const bullets = BULLETS.exec(whole)?.[0].length ?? 0;
+    const item = bullets === 0 ? 0 : indent + bullets;
+    const text = whole.slice(bullets);
+
+    const opened = codeFenceAt(text, 0, text.length);
+    // Backticks after backticks make code in a sentence, and open no block.
+    if (opened !== null && !(opened.marker === BACKTICK && opened.params.includes("`"))) {
+      code = { ...opened, item };
+      continue;
+    }
+    const raw = RAW_HTML.find(([start]) => start.test(text));
+    if (raw !== undefined && !raw[1].test(text)) {
+      let end = line + 1;
+      while (end < endLine && !raw[1].test(textOf(end))) end += 1;
+      if (end < endLine) line = end;
+      continue;
+    }
+    const fence = fenceAt(text, 0, text.length);
+    if (fence === null) continue;
+    if (fence.params.length > 0) {
+      open.push(item);
+      continue;
+    }
+    if (item > 0) continue;
+    // The blocks of a list item that this line is not in ended with the item.
+    while (open.length > 1 && (open[open.length - 1] ?? 0) > indent) open.pop();
+    open.pop();
+    if (open.length === 0) return line;
+  }
+  return endLine;
+}
+
 /**
  * Pandoc's fenced divs, nested by counting fences.
  *
@@ -84,46 +171,7 @@ const pandocDivs: PluginSimple = (md) => {
     if (opening === null || opening.params.length === 0) return false;
     if (silent) return true;
 
-    // Colons inside a code fence are text, not fences. A chapter that shows
-    // the reader how to write a fenced div — and the canon's own chapter does
-    // — would otherwise close the div it is written inside, and everything
-    // after it would land in the wrong place.
-    let depth = 1;
-    let closeLine = endLine;
-    let openCodeFence: CodeFence | null = null;
-    for (let line = startLine + 1; line < endLine; line += 1) {
-      if ((state.sCount[line] ?? 0) - state.blkIndent >= 4) continue;
-      const lineStart = (state.bMarks[line] ?? 0) + (state.tShift[line] ?? 0);
-      const lineMax = state.eMarks[line] ?? 0;
-      const code = codeFenceAt(state.src, lineStart, lineMax);
-      if (openCodeFence !== null) {
-        if (
-          code !== null &&
-          code.marker === openCodeFence.marker &&
-          code.length >= openCodeFence.length &&
-          code.params.length === 0
-        ) {
-          openCodeFence = null;
-        }
-        continue;
-      }
-      if (code !== null) {
-        openCodeFence = code;
-        continue;
-      }
-      const fence = fenceAt(state.src, lineStart, lineMax);
-      if (fence === null) continue;
-      if (fence.params.length === 0) {
-        depth -= 1;
-        if (depth === 0) {
-          closeLine = line;
-          break;
-        }
-      } else {
-        depth += 1;
-      }
-    }
-
+    const closeLine = closingLine(state, startLine, endLine);
     const parentType = state.parentType;
     const lineMax = state.lineMax;
     state.parentType = "root";
@@ -132,6 +180,7 @@ const pandocDivs: PluginSimple = (md) => {
     const open = state.push("div_open", "div", 1);
     open.markup = ":".repeat(opening.length);
     open.info = opening.params;
+    open.meta = { close: closeLine < endLine ? closeLine : null };
     open.map = [startLine, Math.min(closeLine + 1, endLine)];
     md.block.tokenize(state, startLine + 1, closeLine);
     const close = state.push("div_close", "div", -1);
@@ -242,13 +291,106 @@ const citations: PluginSimple = (md) => {
 const attrsPlugin = attrs as unknown as PluginSimple;
 const footnotePlugin = footnote as unknown as PluginSimple;
 
+/** The core rule the attribute plugin installs, held so nested runs get it too. */
+type AttributeRule = (state: { tokens: Token[] }) => void;
+
+function attributeRule(): AttributeRule {
+  let held: AttributeRule | null = null;
+  const ruler = {
+    before: (_before: string, _name: string, rule: AttributeRule): void => {
+      held = rule;
+    },
+  };
+  attrsPlugin({ core: { ruler } } as unknown as MarkdownIt);
+  if (held === null) throw new Error("the attribute plugin installed no rule");
+  return held;
+}
+
+/**
+ * Attributes inside a picture's caption and an inline note.
+ *
+ * The plugin reads the runs the block parser made and no others, so a mark in
+ * either of these stayed on the page as text and marked nothing: what it held
+ * went to every audience (`iss-2612302126240882`). An attribute block that
+ * closes the run belongs to the picture or the note itself, as one that closes
+ * a paragraph belongs to the paragraph.
+ */
+const nestedAttributes: PluginSimple = (md) => {
+  const apply = attributeRule();
+  type Make = new (type: string, tag: string, nesting: -1 | 0 | 1) => Token;
+  const read = (Token: Make, owner: Token, children: Token[]): Token[] => {
+    // Only where a mark is written. Braces are ordinary words in a caption or
+    // a note, and were kept as such before this rule existed.
+    if (!children.some((child) => child.type === "text" && WRITTEN_MARK.test(child.content))) {
+      descend(Token, children);
+      return children;
+    }
+    const inline = new Token("inline", "", 0);
+    inline.children = children;
+    inline.content = children.map((child) => child.content).join("");
+    const open = new Token("paragraph_open", "p", 1);
+    apply({ tokens: [open, inline, new Token("paragraph_close", "p", -1)] });
+    for (const [name, value] of open.attrs ?? []) {
+      if (name === "class") owner.attrJoin(name, value);
+      // Beside any mark the owner has, never joined to it: joining two marks
+      // would add their audiences up, where both have to hold.
+      else if (pairName(name) === "variant") owner.attrPush(["variant", value]);
+    }
+    descend(Token, inline.children);
+    return inline.children;
+  };
+  const descend = (Token: Make, tokens: readonly Token[]): void => {
+    for (const token of tokens) {
+      if (token.type !== "image" || token.children === null) continue;
+      token.children = read(Token, token, token.children);
+    }
+  };
+  md.core.ruler.after("curly_attributes", "nested_attributes", (state) => {
+    for (const token of state.tokens) descend(state.Token, token.children ?? []);
+    const env = state.env as { footnotes?: { list?: { tokens?: Token[]; owner?: Token }[] } };
+    for (const note of env.footnotes?.list ?? []) {
+      if (note.tokens === undefined) continue;
+      note.owner = new state.Token("footnote_inline", "", 0);
+      note.tokens = read(state.Token, note.owner, note.tokens);
+    }
+  });
+};
+
+/**
+ * Inline notes, each with a number of its own.
+ *
+ * The plugin numbers a note only after it has read what the note holds, so a
+ * note inside a note took the same number and the outer one then held itself
+ * (`iss-2612302136385809`). The number is taken first here.
+ */
+const numberedNotes: PluginSimple = (md) => {
+  md.inline.ruler.at("footnote_inline", (state, silent) => {
+    const start = state.pos;
+    if (state.src.slice(start, start + 2) !== "^[") return false;
+    const end = md.helpers.parseLinkLabel(state, start + 1);
+    if (end < 0) return false;
+    if (!silent) {
+      const env = state.env as { footnotes?: { list?: { content: string; tokens: Token[] }[] } };
+      const list = ((env.footnotes ??= {}).list ??= []);
+      const note = { content: state.src.slice(start + 2, end), tokens: [] as Token[] };
+      const id = list.push(note) - 1;
+      md.inline.parse(note.content, md, state.env, note.tokens);
+      state.push("footnote_ref", "", 0).meta = { id };
+    }
+    state.pos = end + 1;
+    return true;
+  });
+};
+
 /**
  * The one configured instance. Stateless between parses; the env is not.
  */
 export const markdown = new MarkdownIt({ html: true, typographer: false, linkify: false })
   .use(bracketedSpans)
   .use(attrsPlugin)
+  .use(nestedAttributes)
   .use(footnotePlugin)
+  .use(numberedNotes)
   .use(pandocDivs)
   .use(citations);
 

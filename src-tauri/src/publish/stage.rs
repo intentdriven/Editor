@@ -86,7 +86,7 @@ impl SiteLayout {
 }
 
 /// The shell, byte for byte, wherever it is copied to.
-pub const SHELL: &str = include_str!("../../../site/index.html");
+pub const SHELL: &str = include_str!(concat!(env!("OUT_DIR"), "/site-shell.html"));
 
 /// Everything the site carries once, at its root, for every version.
 ///
@@ -847,6 +847,8 @@ mod tests {
         write_stable_shells(&fixture.layout, ID, TOKEN).expect("shells");
         let site = fixture.layout.site();
         let root = fs::read(site.join("index.html")).expect("read");
+        let shell = std::str::from_utf8(&root).expect("text");
+        assert!(shell.contains("<title>Towncat</title>"));
         for path in [
             site.join("404.html"),
             site.join(ID).join(TOKEN).join("index.html"),

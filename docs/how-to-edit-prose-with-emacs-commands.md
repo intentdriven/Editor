@@ -1,6 +1,6 @@
 # How to edit prose with Emacs commands
 
-Editor answers the commands a writer of prose reaches for without thinking:
+Towncat answers the commands a writer of prose reaches for without thinking:
 reflowing a paragraph, moving by sentence, swapping two words, completing a
 word from the text you have already written. This page is for using them.
 
@@ -81,7 +81,7 @@ Shift is how a capital is typed, and `M-z` `A` zaps to `A`.
 
 Type the first few letters of a word you have already used and press `M-/`.
 
-Editor completes it from the chapter's own words, taking the nearest match
+Towncat completes it from the chapter's own words, taking the nearest match
 before the cursor first and then the nearest after it. The match ignores case
 and the answer keeps yours: type `Lant` at the start of a sentence and a
 chapter that says `lanternkeeper` offers `Lanternkeeper`. Pressing `M-/` again
@@ -96,7 +96,8 @@ Press `M-x` and type a few letters of what you want.
 The palette lists every command the text answers — every row of the binding
 table the editing surface owns — and every construct the insert palette offers,
 filtered as you type. The sidebar's own chords are not in it: they are answered
-by the tree, and `M-x` opens over the text. Three kinds of typing reach a
+by the tree. `M-x` opens from the text and from the sidebar, and the command
+runs on the text either way. Three kinds of typing reach a
 row: the start of its label, the start of any word in its label, and the
 initials of those words, so `tw` reaches **Transpose words**. Its Emacs name
 works too, so `dabbrev` reaches **Expand the word from the document**.
@@ -119,7 +120,7 @@ answers **Save the chapter** rather than answering twice.
 
 Press `C-x C-c`.
 
-With nothing unsaved, the window goes. With unsaved edits, Editor asks first,
+With nothing unsaved, the window goes. With unsaved edits, Towncat asks first,
 in the window rather than in a system dialog, so `C-g` and Escape put you back
 in the text with the edits intact. Quitting never writes: save with `C-x C-s`
 first if you want the file changed.

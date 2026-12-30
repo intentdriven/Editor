@@ -1,8 +1,8 @@
 # How to write a table
 
-Type a pipe table and let the columns look after themselves. Editor squares
+Type a pipe table and let the columns look after themselves. Towncat squares
 up the table your cursor is in as you edit it, in the file rather than only on
-the screen, so the table you read in Editor is the table anyone reads in any
+the screen, so the table you read in Towncat is the table anyone reads in any
 other editor.
 
 ## Type it and keep typing
@@ -32,7 +32,7 @@ came with it together, in one press.
 
 ## What moves, and what never does
 
-Editor changes two things and nothing else: the spaces between the pipes of
+Towncat changes two things and nothing else: the spaces between the pipes of
 every row of that one table, and the run of dashes in its rule.
 
 - The text inside a cell is left exactly as you wrote it — every escape, every
@@ -50,9 +50,9 @@ character for character. A rule *is* the column widths, so `|-|-|` becomes
 `:---` stays left, `---:` stays right, `:---:` stays centred, and a
 right-aligned column pads its cells on the left.
 
-## The four tables Editor leaves alone
+## The four tables Towncat leaves alone
 
-Editor squares up a table it already understands. It never repairs one, so in
+Towncat squares up a table it already understands. It never repairs one, so in
 each of these cases the text stays exactly as you typed it and nothing is
 announced.
 
@@ -75,7 +75,7 @@ Alice's book | 2
 ```
 
 Squaring that up would mean adding pipes, which is more than lining up
-spaces, so Editor leaves it as it is. Write the outer pipes if you want the
+spaces, so Towncat leaves it as it is. Write the outer pipes if you want the
 columns kept.
 
 **A table inside a fenced div or behind a `>`.** A table in a `::: {.aside}`
@@ -91,7 +91,7 @@ you asked for.
 
 ## A cell that holds a wide character
 
-Editor measures a cell in characters as a reader counts them: `é` written as
+Towncat measures a cell in characters as a reader counts them: `é` written as
 `e` plus a combining accent is one character wide, and so is a flag or a
 family emoji.
 
@@ -103,7 +103,7 @@ out — only the padding is out. If a column of CJK text matters more than the
 rest, put it last.
 
 Markup counts as what you see. A cell holding `**bold**` measures eight
-characters, because eight characters are what the surface draws. Editor aligns
+characters, because eight characters are what the surface draws. Towncat aligns
 the Markdown, and the Markdown is what is on the screen.
 
 ## A cell longer than the window
@@ -113,7 +113,7 @@ the next drawn line and the page never scrolls sideways — but the wrapped
 remainder runs the full width of the surface rather than staying inside its
 column, and the other columns' pipes are not carried down with it.
 
-Keeping a long cell inside its column is not something Editor does. Doing it
+Keeping a long cell inside its column is not something Towncat does. Doing it
 would mean drawing each cell as its own box, and then the characters on the
 screen would stop being the characters in the file at the positions the cursor
 uses, which is the one thing the whole editing surface is built to avoid. For a

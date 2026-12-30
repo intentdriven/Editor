@@ -9,6 +9,8 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import { parseChapter } from "../core/parse";
+import type { MarkFault } from "../core/tree";
+import { DEFAULT_VARIANT } from "../core/variant";
 
 import type {
   DeployCheck,
@@ -60,23 +62,6 @@ export interface PublishReaders {
 }
 
 /**
- * The variant a document with no declared `variants:` publishes and exports
- * under.
- *
- * `C-x C-n` writes a document with no `variants:` at all
- * (`itd-2609051402191319` AC3), and the tutorial that starts there could not
- * be completed: `documentForPublish` refused every such document outright
- * (review round one, Fable F4). A document that names none is its own one
- * variant, so this is the name that single variant publishes and exports
- * under — an ordinary entry in `document.yaml`'s `variant_tokens:` map, the
- * same as any variant a document does declare, so it needs no change to the
- * shell's identity minting (`src-tauri/src/publish/mod.rs::mint_identity`)
- * or the site's link shape, which was never keyed by a variant's name in the
- * first place, only by its own opaque token (`iss-2609070642219301`).
- */
-const DEFAULT_VARIANT = "default";
-
-/**
  * Which variant a publish or an export runs under, or the refusal that
  * stops it before anything is built.
  *
@@ -103,6 +88,15 @@ function variantFor(metadata: {
       "Set `default_variant:` in document.yaml under `variants:` before publishing.",
   );
 }
+
+/** What is wrong at one line, and what to do about it. */
+const MARK_FAULTS: Readonly<Record<MarkFault["kind"], string>> = {
+  loose:
+    "this variant mark is attached to nothing. Put it at the end of what it marks, or write it as code to show it.",
+  open: "this block is never closed, and it is for one audience or holds a passage that is. Close it with `:::`.",
+  close:
+    "this `:::` closes no block, so a passage for one audience above it may end too early. Check where that passage ends.",
+};
 
 /**
  * The document as the publish build sees it.
@@ -141,6 +135,7 @@ export async function documentForPublish(
   const prefix = documentRoot.endsWith("/") ? documentRoot : `${documentRoot}/`;
   const inputs = [];
   const missing: string[] = [];
+  const faults: string[] = [];
   for (const chapter of chapters) {
     const relative = chapter.path.startsWith(prefix)
       ? chapter.path.slice(prefix.length)
@@ -152,11 +147,21 @@ export async function documentForPublish(
       missing.push(relative);
       continue;
     }
-    inputs.push({ path: relative, chapter: parseChapter(text) });
+    const parsed = parseChapter(text);
+    for (const { line, kind } of parsed.markFaults ?? []) {
+      faults.push(`${relative}, line ${String(line)}: ${MARK_FAULTS[kind]}`);
+    }
+    inputs.push({ path: relative, chapter: parsed });
   }
   if (missing.length > 0) {
     throw new Error(
       `These chapters could not be read, so nothing was published: ${missing.join(", ")}`,
+    );
+  }
+  // What such a mark was meant to hide would go to everyone.
+  if (faults.length > 0) {
+    throw new Error(
+      `Nothing was published, because a passage for one audience could reach everyone. ${faults.join(" ")}`,
     );
   }
   const variant = variantFor(metadata);

@@ -158,9 +158,11 @@ export function openCommandPalette(
       if (said !== "") hooks.announce?.(said);
     },
     onClose: (chosen) => {
-      // Cancelling changes not one byte, and the keyboard goes back to where
-      // it came from with the selection it had.
-      if (!chosen) view.focus();
+      // Cancelling changes not one byte, and the overlay has already put the
+      // keyboard back where it came from, the sidebar included. The text takes
+      // it only where nothing else has it.
+      const active = document.activeElement;
+      if (!chosen && (active === null || active === document.body)) view.focus();
     },
   });
 }

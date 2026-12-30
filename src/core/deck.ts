@@ -25,6 +25,7 @@ import { shortReference, type CitationResolution } from "./bibliography";
 import { placementOf, type Placement } from "./canon";
 import { slugify } from "./outline";
 import { hasClass, walkBlocks, walkInlines, type Block, type Chapter, type Inline } from "./tree";
+import { chapterInVariant } from "./variant";
 
 /** What opened a slide, which is what a renderer styles it by. */
 export type SlideKind =
@@ -288,20 +289,12 @@ function contentsOf(block: Block): readonly Block[] {
   return block.children;
 }
 
-/** Whether a block belongs to the variant being built. */
-function inVariant(block: Block, variant: string | null): boolean {
-  if (variant === null || block.variants.length === 0) return true;
-  return block.variants.includes(variant);
-}
-
 /** Put one block where the canon says it goes. */
 function placeBlock(
   build: Build,
   block: Block,
-  variant: string | null,
   verticalFrom: number,
 ): void {
-  if (!inVariant(block, variant)) return;
   const placement: Placement | undefined = placementOf(block, "slides");
 
   switch (placement) {
@@ -309,7 +302,7 @@ function placeBlock(
       // A variant block that survived the filter is transparent: what it holds
       // is placed as if the fence were not there, which is what lets a Section
       // belong to one variant alone.
-      for (const child of block.children) placeBlock(build, child, variant, verticalFrom);
+      for (const child of block.children) placeBlock(build, child, verticalFrom);
       return;
 
     case "split":
@@ -521,7 +514,12 @@ const SINGLE_CHAPTER_VERTICAL_FROM = 3;
  */
 const DOCUMENT_VERTICAL_FROM = 2;
 
-/** Build one chapter's columns, sharing an id pool with the rest of a deck. */
+/**
+ * Build one chapter's columns, sharing an id pool with the rest of a deck.
+ *
+ * The chapter is already in the variant being built: each of the three entry
+ * points below filters it before asking for its title or its slides.
+ */
 function columnsOf(
   chapter: Chapter,
   options: DeckOptions,
@@ -529,14 +527,13 @@ function columnsOf(
   verticalFrom: number = SINGLE_CHAPTER_VERTICAL_FROM,
 ): Column[] {
   const build: Build = { columns: [], current: null, axis: "horizontal", folding: false };
-  const variant = options.variant ?? null;
   const foldFrom = verticalFrom + 1;
   for (const block of chapter.blocks) {
     if (block.kind === "heading" && (block.level ?? 1) >= foldFrom) {
-      if (inVariant(block, variant)) foldHeading(build, block);
+      foldHeading(build, block);
       continue;
     }
-    placeBlock(build, block, variant, verticalFrom);
+    placeBlock(build, block, verticalFrom);
   }
   const columns: Column[] = [];
   for (const drafts of build.columns) {
@@ -559,7 +556,8 @@ function titleOf(chapter: Chapter): string | null {
 }
 
 /** Build one chapter's deck. */
-export function buildDeck(chapter: Chapter, options: DeckOptions = {}): DeckPlan {
+export function buildDeck(source: Chapter, options: DeckOptions = {}): DeckPlan {
+  const chapter = chapterInVariant(source, options.variant ?? null);
   const taken = new Set<string>();
   return { title: titleOf(chapter), columns: columnsOf(chapter, options, taken) };
 }
@@ -589,9 +587,10 @@ function documentVerticalFrom(chapterCount: number): number {
  * is not shifted, so the deck at the link is the deck she rehearsed.
  */
 export function buildDocumentDeck(
-  chapters: readonly Chapter[],
+  sources: readonly Chapter[],
   options: DeckOptions = {},
 ): DeckPlan {
+  const chapters = sources.map((source) => chapterInVariant(source, options.variant ?? null));
   const taken = new Set<string>();
   const verticalFrom = documentVerticalFrom(chapters.length);
   const columns: Column[] = [];
@@ -617,9 +616,10 @@ export function buildDocumentDeck(
  * it) rather than one column per Section.
  */
 export function buildChapterDecks(
-  chapters: readonly Chapter[],
+  sources: readonly Chapter[],
   options: DeckOptions = {},
 ): DeckPlan[] {
+  const chapters = sources.map((source) => chapterInVariant(source, options.variant ?? null));
   const taken = new Set<string>();
   const verticalFrom = documentVerticalFrom(chapters.length);
   return chapters.map((chapter) => ({

@@ -9,6 +9,8 @@ found_during: "intent-review"
 origin: researcher-authored
 production_mode: hand-written
 found_at: "src/preview.ts"
+resolution: "an undeclared variant is the default one in the preview and the deck window too, so a marked passage is left out as it is in a publish"
+impact: fix
 ---
 
 With no variants declared, the preview and a publish disagree on a marked block: the preview passes a null variant and inVariant admits every marked block, while publish renders the default variant through belongsTo and excludes every marked block. The renderings-agree discipline is violated on that shape. Found by the design review of itd-2609051335537470

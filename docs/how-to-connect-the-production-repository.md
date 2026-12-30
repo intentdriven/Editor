@@ -7,14 +7,14 @@ up once; after that, publishing is one press.
 ## Before you start
 
 - A private git repository you can push to from this machine.
-- `git` on your path, configured as you normally use it. Editor keeps no
+- `git` on your path, configured as you normally use it. Towncat keeps no
   account and no token: your push works because your configuration works.
 - A Cloudflare account, for the Pages project.
 
 ## Prepare the repository
 
 Clone the repository somewhere on this machine and leave it on the branch the
-host deploys — `main`, unless you choose otherwise. Editor writes into it, adds
+host deploys — `main`, unless you choose otherwise. Towncat writes into it, adds
 exactly the paths it wrote, commits, and pushes; it never resets and never
 touches anything else in the working copy.
 
@@ -30,11 +30,11 @@ tools/verify-site.mjs        the checks the workflow runs
 publish-site.json            the base URL and the deployed directory
 ```
 
-## Tell Editor where to push
+## Tell Towncat where to push
 
 Open the settings panel with `C-c C-,` and set the production repository's
 path, the remote, the branch, and the site's base URL. These are facts about
-this machine, so they are stored in Editor's own configuration file and never
+this machine, so they are stored in Towncat's own configuration file and never
 in a document folder. The publish panel, at `C-c C-l`, reads them; it does not
 set them.
 
@@ -54,7 +54,7 @@ repository, and set:
 | Build output directory | `site` |
 | Root directory | *(leave empty)* |
 
-There is no build command because the site is committed already built: Editor
+There is no build command because the site is committed already built: Towncat
 is the only thing that writes it, and a build step in the host would be a
 second renderer to keep in step with the first.
 

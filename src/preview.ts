@@ -27,6 +27,7 @@ import { parseChapter } from "./core/parse";
 import { renderArticle } from "./core/render/article";
 import { escapeText } from "./core/render/html";
 import { READING_KEYS_DATA_ID, readingBindingDataJson } from "./core/render/reading-keys";
+import { chapterInVariant, variantOrDefault } from "./core/variant";
 import {
   inShell,
   pendingPreview,
@@ -165,10 +166,10 @@ export function idPrefixFor(index: number): string {
 async function renderChapter(
   source: PreviewChapter,
   index: number,
-  variant: string | null,
+  variant: string,
   citations: CitationResolution,
 ): Promise<ComposedChapter> {
-  const chapter = parseChapter(source.text);
+  const chapter = chapterInVariant(parseChapter(source.text), variant);
   const assets = await readAssets(source.text, source.path);
   const idPrefix = idPrefixFor(index);
   return {
@@ -204,17 +205,19 @@ async function renderChapter(
  * filter, so a citation written only inside a `.notes` div earns no entry
  * here (Fable F7).
  */
-function citationsFor(source: PreviewSource): CitationResolution {
+function citationsFor(source: PreviewSource, variant: string): CitationResolution {
   const bibliography = source.bibliography;
   if (bibliography === null || bibliography === undefined) return EMPTY_RESOLUTION;
-  const chapters = source.chapters.map((chapter) => parseChapter(chapter.text));
+  const chapters = source.chapters.map((chapter) =>
+    chapterInVariant(parseChapter(chapter.text), variant),
+  );
   return resolveCitations(chapters, parseBibliography(bibliography), "article");
 }
 
 /** The whole document's article: one contents list, every chapter in order. */
 export async function articleOf(source: PreviewSource): Promise<string> {
-  const variant = source.variant === "" ? null : source.variant;
-  const citations = citationsFor(source);
+  const variant = variantOrDefault(source.variant);
+  const citations = citationsFor(source, variant);
   const rendered = await Promise.all(
     source.chapters.map((chapter, index) => renderChapter(chapter, index, variant, citations)),
   );

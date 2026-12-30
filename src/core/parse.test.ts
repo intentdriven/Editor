@@ -378,10 +378,10 @@ describe("video", () => {
     expect(block.video?.poster).toBe("assets/keynote-poster.jpg");
     expect(block.video?.caption).toBe("The second half");
     expect(block.video?.sources).toEqual([
-      { role: "local", reference: "asset:b1946ac92492d234", known: true },
-      { role: "site", reference: "keynote.mp4", known: true },
-      { role: "remote", reference: "https://example.org/keynote.mp4", known: true },
-      { role: "gated", reference: "https://media.example.org/keynote.mp4", known: true },
+      { role: "local", reference: "asset:b1946ac92492d234", known: true, line: 2 },
+      { role: "site", reference: "keynote.mp4", known: true, line: 3 },
+      { role: "remote", reference: "https://example.org/keynote.mp4", known: true, line: 4 },
+      { role: "gated", reference: "https://media.example.org/keynote.mp4", known: true, line: 5 },
     ]);
   });
 
@@ -391,6 +391,7 @@ describe("video", () => {
       role: "stream",
       reference: "rtmp://example.org/live",
       known: false,
+      line: 2,
     });
   });
 });

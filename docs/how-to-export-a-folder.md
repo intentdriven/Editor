@@ -1,6 +1,6 @@
 # How to export a folder you can carry
 
-Some rooms have no network. Editor writes the deck and the article as folders
+Some rooms have no network. Towncat writes the deck and the article as folders
 you choose, so a talk runs from a memory stick and a reader gets a page that
 opens by double-click.
 
@@ -8,7 +8,7 @@ opens by double-click.
 
 Press `C-c C-e`.
 
-The panel lists every file Editor is willing to write from the document as it
+The panel lists every file Towncat is willing to write from the document as it
 stands, one row each. Move through the rows with `C-n` and `C-p`, write the
 highlighted row with Return, and close the panel with `C-g` or Escape. Nothing
 is written until you confirm a row.
@@ -37,7 +37,7 @@ variant. There is nothing to name before any row here opens.
 Highlight the deck row and press Return. The folder dialog opens beside your
 document folder. Choose somewhere — the desktop, a memory stick — and confirm.
 
-Editor writes the folder and shows it in the Finder. Inside it:
+Towncat writes the folder and shows it in the Finder. Inside it:
 
 ```
 the-lantern-papers-deck/
@@ -71,7 +71,7 @@ root.
 
 ## Look at a publish before you push it
 
-Highlight the dry-run row and press Return. Editor stages the version a publish
+Highlight the dry-run row and press Return. Towncat stages the version a publish
 would push — the same build, with the chrome the site keeps at its root — and
 opens the staged folder in the Finder, without touching the repository or the
 network. It is the way to see exactly what would go to the site.
