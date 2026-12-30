@@ -1,8 +1,8 @@
-# Write in abcd/Editor
+# Write in Towncat
 
-Open **abcd/Editor** on macOS, iPadOS or iOS 27. Choose **New Text Document**, **Open Existing Document** or **Open Public Repository…**. On iPad, choose **Saved Projects** to resume a project offline. On Mac or iPhone, choose **Open Folder** for a local folder. You can also type during the start animation to go straight to the document. A recovery draft opens without the welcome screen.
+Open **Towncat** on macOS, iPadOS or iOS 27. Choose **New Text Document**, **Open Existing Document** or **Open Public Repository…**. On iPad, choose **Saved Projects** to resume a project offline. On Mac or iPhone, choose **Open Folder** for a local folder. You can also type during the start animation to go straight to the document. A recovery draft opens without the welcome screen.
 
-For installation on a physical device, see [Run abcd/Editor on your iPhone or iPad](test-editor-on-iphone-and-ipad.md).
+For installation on a physical device, see [Run Towncat on your iPhone or iPad](test-editor-on-iphone-and-ipad.md).
 
 ## Open and save a file
 
@@ -52,7 +52,7 @@ Choose **Open Folder** on the welcome screen, **File → Open Folder** on Mac or
 
 In an ordinary folder, search for a name, path or phrase in **Find in all Documents** on Mac or the filter field on iPhone. Check the path beneath a filename to distinguish notes with the same name. Select a note to edit it in place, then choose **Save**. A cloud provider can synchronise changes to files in its folders.
 
-Set **Settings → Repository → Automatic refresh** to check the folder when you return to abcd/Editor and at the selected interval. Choose **Close Folder** in **File** or **…** to leave the folder browser.
+Set **Settings → Repository → Automatic refresh** to check the folder when you return to Towncat and at the selected interval. Choose **Close Folder** in **File** or **…** to leave the folder browser.
 
 On iPhone an abcd-managed folder opens in **Town Square**. Select the enclosing project folder so the app can read its hidden `.abcd` directory. The app makes a local writing copy and keeps the source intact. Use **… → Saved Projects** to continue working on that copy.
 
@@ -186,7 +186,7 @@ In **Export Terminal**, choose the output you need.
 - Under **Recover a revision**, choose a document and a version, then **Recover a Copy**. Choose a new file outside the repository. This leaves the active revision unchanged.
 - Choose **Prepare Worktree for Review** to write each selected revision and reveal the folder in Finder. Give the reviewing agent access to this folder. The app keeps the worktree locally without committing, pushing or merging it. If another program changes a file, recover a separate copy and compare the two versions.
 
-If the checkout moves or the worktree is unavailable, close any open repository and choose **File → Recover Repository History**. Select the project by name, branch suffix and date. Use **Export History** or **Recover a Copy** to save a new file outside the repository. This works while the app’s private history remains on this Mac. It covers changes made in abcd/Editor. Keep a separate backup of your work.
+If the checkout moves or the worktree is unavailable, close any open repository and choose **File → Recover Repository History**. Select the project by name, branch suffix and date. Use **Export History** or **Recover a Copy** to save a new file outside the repository. This works while the app’s private history remains on this Mac. It covers changes made in Towncat. Keep a separate backup of your work.
 
 ## Navigate the iPad sidebar
 
@@ -212,7 +212,7 @@ In an ordinary document with headings, place the cursor outside code blocks and 
 
 ## Join wrapped lines in paragraphs
 
-Open **abcd/Editor → Settings → Editing** on Mac, **Settings → Editing** in the iPad sidebar or **… → Settings → Reading and writing** on iPhone. Turn on **Join wrapped lines** and choose **Save**. The setting starts off.
+Open **Towncat → Settings → Editing** on Mac, **Settings → Editing** in the iPad sidebar or **… → Settings → Reading and writing** on iPhone. Turn on **Join wrapped lines** and choose **Save**. The setting starts off.
 
 The editor replaces single line breaks within ordinary paragraphs with spaces when you turn the setting on and when you open a file. Blank lines separate paragraphs. In Markdown, end a line with two spaces or a backslash to keep an intentional break. In the opening YAML block, look for blue keys and smaller monospaced text. In ordinary documents you can edit the metadata directly. Joining leaves it intact. Managed documents, JSON and YAML files keep their original line breaks.
 
@@ -232,7 +232,7 @@ With the editor active, press **⌘+** or **⌘=** to enlarge the text, **⌘−
 
 ## Choose a cat
 
-Open **abcd/Editor → Settings → Startup** on Mac, **Settings → Startup** in the iPad sidebar or **… → Settings** on iPhone. Under **Mascot**, select **Ink**, **Patches**, **Cloud**, **Chai** or **Pebble**. A tick marks your choice. Choose **Save** to apply it or **Cancel** to keep your current cat.
+Open **Towncat → Settings → Startup** on Mac, **Settings → Startup** in the iPad sidebar or **… → Settings** on iPhone. Under **Mascot**, select **Ink**, **Patches**, **Cloud**, **Chai** or **Pebble**. A tick marks your choice. Choose **Save** to apply it or **Cancel** to keep your current cat.
 
 On iPhone and iPad, dismiss the icon change alert and look for the selected cat on the Home Screen. On Mac, the Dock shows your cat while the app runs. Finder shows Ink. Select **Ink** and save to restore the default icon with its red bow tie and pale blue background.
 
@@ -240,9 +240,9 @@ Your cat appears in every start animation, hops on the welcome screen, runs abov
 
 ## Choose a start animation
 
-Open **abcd/Editor → Settings → Startup** on Mac, **Settings → Startup** in the iPad sidebar or **… → Settings** on iPhone. Under **Start animation**, choose a favourite to play every time, **Random** for a fresh draw on each launch or **Off**. **Cat on a Cloud** is the default. Press the play button to preview your selection, then choose **Save**. Reduce Motion suppresses both playback and previews.
+Open **Towncat → Settings → Startup** on Mac, **Settings → Startup** in the iPad sidebar or **… → Settings** on iPhone. Under **Start animation**, choose a favourite to play every time, **Random** for a fresh draw on each launch or **Off**. **Cat on a Cloud** is the default. Press the play button to preview your selection, then choose **Save**. Reduce Motion suppresses both playback and previews.
 
-To write a greeting across the window, choose **Welcome Message** and edit **Welcome message**. Clear the field to use “Welcome to abcd/Editor”. Preview the lettering before you save. **Random** also includes this animation.
+To write a greeting across the window, choose **Welcome Message** and edit **Welcome message**. Clear the field to use “Welcome to Towncat”. Preview the lettering before you save. **Random** also includes this animation.
 
 The animation fills the app window and lasts four seconds on iPad. On Mac, the sidebar stays closed during playback and on the welcome screen, even with playback off. Choose **New Text Document** to show the writing sidebar. Start typing to go straight to the document.
 

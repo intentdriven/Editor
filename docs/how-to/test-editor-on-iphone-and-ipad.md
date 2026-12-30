@@ -1,4 +1,4 @@
-# Run abcd/Editor on your iPhone or iPad
+# Run Towncat on your iPhone or iPad
 
 Use a Mac with Xcode 27, a data cable, an Apple Account and a device running iOS 27 or iPadOS 27 or later. The same Editor project builds for both devices. A free Personal Team works for testing your own devices.
 
@@ -9,7 +9,7 @@ Use a Mac with Xcode 27, a data cable, an Apple Account and a device running iOS
 3. Press **⌘1** to show the Project navigator. Click the **blue Editor project icon** at the top of the left column. In the project editor, look below **PROJECT** for the **TARGETS** heading. Select **Editor** with the app icon, then **Signing & Capabilities**. If the list is hidden, use the project or target selector at the top of the editor to select the app. Choose **Set Up Signing** if it appears. Otherwise enable **Automatically manage signing** and select your team. If Xcode reports that the bundle identifier is unavailable, enter a unique identifier and use that same identifier on both devices.
 4. Connect and unlock the device. Accept the trust prompt on the device. Select the device by name in the run destination menu. If it is missing, choose **Manage Devices** to finish pairing in Device Hub.
 5. On the device, open **Settings → Privacy & Security → Developer Mode** after pairing starts. Turn it on, restart, then confirm **Enable** and enter the device passcode. This permits locally signed development apps to run.
-6. Press **⌘R** in Xcode. Wait for abcd/Editor to open. Look for Ink’s face and red bow tie on a pale blue background on the Home Screen. If Xcode asks for an iOS platform component, install it and run again. Repeat the device steps for the other device.
+6. Press **⌘R** in Xcode. Wait for Towncat to open. Look for Ink’s face and red bow tie on a pale blue background on the Home Screen. If Xcode asks for an iOS platform component, install it and run again. Repeat the device steps for the other device.
 
 With a Personal Team, the provisioning profile expires after seven days. Run the same project again with the same team and bundle identifier to reinstall. Keep important notes in Files, with separate backups.
 
@@ -40,7 +40,7 @@ Use a small public abcd-managed test project on GitHub or GitLab. For the checks
 
 ## Test a single document
 
-Use a disposable note and a single abcd/Editor window. On iPad, use the pencil to start a note and **+** beside **Documents** for file actions. On iPhone use **…**.
+Use a disposable note and a single Towncat window. On iPad, use the pencil to start a note and **+** beside **Documents** for file actions. On iPhone use **…**.
 
 1. Close any open project. Choose **New Text Document** on the welcome screen or **New** in the file menu. Select **Format → Markdown** and type `# Harbour`, a blank line and two lines beginning with `- `. Check the keyboard, wrapping, heading colour and outline. In the footer, look for **Format**, **Zoom**, **Find** and **Copy** in that order, with the Markdown source toggle last when available.
 2. Choose **Save As**, select **On My iPad** or **On My iPhone**, enter a unique filename ending in `.md` and tap **Save**.

@@ -1,6 +1,6 @@
 <div align="center">
   <img src=".github/assets/editor.png" width="116" height="116" alt="Ink, a black and white cat with a red bow tie">
-  <h1>abcd/Editor</h1>
+  <h1>Towncat</h1>
   <p><strong>Write the words. Keep the Markdown.</strong></p>
   <!-- web:tagline -->
   <p>A lightweight text editor for abcd-managed repositories.</p>
@@ -10,14 +10,14 @@
 
 <!-- web:intro -->
 
-Editor is a lightweight text editor for Mac and iPad. It also allows you to
+Towncat is a lightweight text editor for Mac and iPad. It also allows you to
 keep track of abcd-managed repositories.
 
 <!-- /web:intro -->
 
 ## Example
 
-![The harbour note in abcd/Editor on Mac, with the outline on the left and formatting controls below the page](.github/assets/harbour.png)
+![The harbour note in Towncat on Mac, with the outline on the left and formatting controls below the page](.github/assets/harbour.png)
 
 Paste this note into a new Markdown document.
 
