@@ -5,7 +5,7 @@
   <!-- web:tagline -->
   <p>A lightweight text editor for abcd-managed repositories.</p>
   <!-- /web:tagline -->
-  <p><a href="https://intentdriven.sh/Editor/">Project page</a> · <a href="#example">Try a note</a> · <a href="#native-preview">Native preview</a> · <a href="#presentations">Presentations</a> · <a href="docs/README.md">Documentation</a></p>
+  <p><a href="https://intentdriven.sh/Towncat/">Project page</a> · <a href="#example">Try a note</a> · <a href="#native-preview">Native preview</a> · <a href="#presentations">Presentations</a> · <a href="docs/README.md">Documentation</a></p>
 </div>
 
 <!-- web:intro -->
@@ -58,7 +58,7 @@ The separate presentation editor turns the same Markdown into an article or
 a slide deck. Clone the public repository to explore the examples.
 
 ```sh
-git clone https://github.com/intentdriven/Editor.git
+git clone https://github.com/intentdriven/Towncat.git
 ```
 
 Start with [Your first talk](docs/tutorial-your-first-talk.md) or
