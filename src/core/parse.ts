@@ -985,8 +985,10 @@ const VISIBLE_TAG = /^<(?:img|video|audio|iframe|input|svg|embed|object|canvas|h
 
 const COMMENT = /<!--[\s\S]*?-->/g;
 
-/** Markdown's own signs with no words: what is left of a block that did not become one. */
-const ONLY_SIGNS = /^(?:[\s>|#*+\-![\]]|:{3,}|\d+[.)])*$/;
+/** Whether text is blank but for `:::`, the fence of a div that did not become one. */
+function isBlankText(text: string): boolean {
+  return text.replace(/:{3,}/g, "").trim() === "";
+}
 
 /** Whether the token at `at` holds nothing a reader would see. */
 function holdsNothing(run: readonly Token[], at: number): boolean {
@@ -998,7 +1000,7 @@ function holdsNothing(run: readonly Token[], at: number): boolean {
     if (depth === 0) return true;
     if (token.nesting !== 0 || token.type.endsWith("break")) continue;
     if (token.type === "text" || token.type === "html_block") {
-      if (!ONLY_SIGNS.test(token.content.replace(COMMENT, ""))) return false;
+      if (!isBlankText(token.content.replace(COMMENT, ""))) return false;
     } else if (token.type === "html_inline") {
       if (VISIBLE_TAG.test(token.content)) return false;
     } else if (token.type === "inline") {

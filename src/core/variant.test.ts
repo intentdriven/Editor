@@ -330,6 +330,19 @@ describe("a mark attached to nothing (iss-2612302136389417)", () => {
     }
   }
 
+  it("is not a mark on a sign, which a reader sees", () => {
+    for (const held of [`| A |\n|---|\n| - ${talk} |`, `Rated [*****]${talk}`, `## ! ${talk}`]) {
+      expect(parseChapter(`# T\n\n${held}\n`).markFaults, held).toBeUndefined();
+    }
+  });
+
+  it("is looked for in no time behind a long run of colons", () => {
+    const text = `# ${":".repeat(5000)} Act two ${talk}\n`;
+    const started = performance.now();
+    expect(parseChapter(text).markFaults).toBeUndefined();
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   it("names the line, front matter included", () => {
     const text = `---\ntitle: T\n---\n# Chapter\n\n## SECRET\n${talk}\n\nWords.\n`;
     expect(parseChapter(text).markFaults).toEqual([{ line: 7, kind: "loose" }]);
