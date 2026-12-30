@@ -31,6 +31,7 @@ use sha2::{Digest, Sha256};
 
 use crate::convert;
 use crate::document;
+use crate::PRODUCT_NAME;
 
 /// The manifest, at the document root. One per document.
 pub const MANIFEST_FILE: &str = "assets.json";
@@ -1203,7 +1204,7 @@ fn prepare(source: &Path, class: Class) -> Result<(Payload, Option<&'static str>
         let bytes = fs::read(source).map_err(|e| format!("cannot read the file: {e}"))?;
         if let Some(format) = unstrippable_metadata(&bytes) {
             return Err(format!(
-                "this {format} image carries metadata Editor cannot take out; export it without metadata and drop it again"
+                "this {format} image carries metadata {PRODUCT_NAME} cannot take out. Export it without metadata and drop it again."
             ));
         }
         if carries_metadata(&bytes) {

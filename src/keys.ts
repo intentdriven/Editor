@@ -17,6 +17,8 @@
  * then Control-s.
  */
 
+import { QUIT_LABEL } from "./product";
+
 /** Where a binding is implemented. */
 export type BindingOwner =
   /** Shipped by the CodeMirror Emacs keymap, at the highest precedence. */
@@ -1095,7 +1097,7 @@ export const BINDINGS: readonly Binding[] = [
   },
   {
     id: "quit",
-    label: "Quit Editor",
+    label: QUIT_LABEL,
     chords: ["C-x C-c"],
     group: "document",
     owner: "editor",

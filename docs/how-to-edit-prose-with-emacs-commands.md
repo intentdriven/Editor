@@ -1,6 +1,6 @@
 # How to edit prose with Emacs commands
 
-Editor answers the commands a writer of prose reaches for without thinking:
+Towncat answers the commands a writer of prose reaches for without thinking:
 reflowing a paragraph, moving by sentence, swapping two words, completing a
 word from the text you have already written. This page is for using them.
 
@@ -81,7 +81,7 @@ Shift is how a capital is typed, and `M-z` `A` zaps to `A`.
 
 Type the first few letters of a word you have already used and press `M-/`.
 
-Editor completes it from the chapter's own words, taking the nearest match
+Towncat completes it from the chapter's own words, taking the nearest match
 before the cursor first and then the nearest after it. The match ignores case
 and the answer keeps yours: type `Lant` at the start of a sentence and a
 chapter that says `lanternkeeper` offers `Lanternkeeper`. Pressing `M-/` again
@@ -120,7 +120,7 @@ answers **Save the chapter** rather than answering twice.
 
 Press `C-x C-c`.
 
-With nothing unsaved, the window goes. With unsaved edits, Editor asks first,
+With nothing unsaved, the window goes. With unsaved edits, Towncat asks first,
 in the window rather than in a system dialog, so `C-g` and Escape put you back
 in the text with the edits intact. Quitting never writes: save with `C-x C-s`
 first if you want the file changed.

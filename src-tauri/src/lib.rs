@@ -35,6 +35,8 @@ use tauri::{DragDropEvent, Emitter, Manager, WindowEvent};
 use document::DocumentTree;
 use metadata::DocumentMetadata;
 
+const PRODUCT_NAME: &str = env!("PRODUCT_NAME");
+
 /// The event the frontend listens for when the Open Folder menu item fires.
 const OPEN_FOLDER_EVENT: &str = "menu://open-folder";
 
@@ -271,8 +273,11 @@ fn set_dirty(dirty: bool, state: tauri::State<'_, Dirty>) {
 /// document folder, and a Window submenu. Every other combination is left for
 /// the editing surface.
 fn install_menu<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<()> {
-    let app_menu = SubmenuBuilder::new(app, "Editor")
-        .about(Some(AboutMetadata::default()))
+    let app_menu = SubmenuBuilder::new(app, PRODUCT_NAME)
+        .about(Some(AboutMetadata {
+            name: Some(PRODUCT_NAME.to_string()),
+            ..Default::default()
+        }))
         .separator()
         .services()
         .separator()

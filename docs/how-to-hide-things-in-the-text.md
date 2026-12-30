@@ -60,7 +60,7 @@ including a poster and a link where nothing loads.
 
 ### A marker with no block, and a block no marker names
 
-Both are authoring mistakes Editor catches for you rather than a reader:
+Both are authoring mistakes Towncat catches for you rather than a reader:
 
 - an inline marker whose id names no `.egg` block in the chapter renders as
   the plain character you wrote, with nothing clickable;

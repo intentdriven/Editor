@@ -1,6 +1,6 @@
 # How to find and change the keys
 
-Editor answers Emacs chords. This page is for the four questions that come up
+Towncat answers Emacs chords. This page is for the four questions that come up
 once you are using them: what is bound, what can follow the prefix you have
 half-typed, what a key you just pressed actually did, and why a chord you
 expect to work does nothing.
@@ -9,7 +9,7 @@ expect to work does nothing.
 
 Press `C-h b`, or `F1`.
 
-The keys panel lists every binding Editor answers, grouped by what it does —
+The keys panel lists every binding Towncat answers, grouped by what it does —
 movement, selection, editing, mark and kill ring, search, document, control.
 Each row gives the label and every chord that reaches it. Move through the rows
 with `C-n` and `C-p`; close the panel with `C-g` or Escape.
@@ -19,7 +19,7 @@ the editing surface, and from there only. With the keyboard in the tree or in a
 panel, they claim nothing and nothing opens; `C-x o` brings the keyboard back to
 the text, where they work.
 
-On macOS, `F1` reaches Editor only when "Use F1, F2, etc. keys as standard
+On macOS, `F1` reaches Towncat only when "Use F1, F2, etc. keys as standard
 function keys" is on in System Settings › Keyboard. With that setting off, the
 key adjusts the display's brightness and never arrives at the page. `C-h b` is
 unaffected.
@@ -30,7 +30,7 @@ Some rows carry a note in the margin:
 |---|---|
 | `menu` | the chord is the window's own menu accelerator, answered by the shell rather than by the text |
 | `editor` | answered by CodeMirror's own keymap rather than by the Emacs layer |
-| *no note* | answered by the Emacs layer or by Editor itself |
+| *no note* | answered by the Emacs layer or by Towncat itself |
 
 The panel reads the binding table at the moment it opens, so it can never
 disagree with what the keyboard does.
@@ -99,7 +99,7 @@ open. Hiding the tree while the tree holds the keyboard hands the keyboard
 back to the text, the same way `h` does from inside the sidebar.
 
 `C-x C-b` is the same row's second chord — Emacs's `list-buffers`, pointed at
-Editor's chapter list, which is the tree `C-x b` searches by name. It differs
+Towncat's chapter list, which is the tree `C-x b` searches by name. It differs
 from Emacs's own in one named way: a second press hides the tree, where
 Emacs's refreshes a list that never closes.
 
@@ -132,20 +132,20 @@ keyboard's answer.
 ## See what a key did
 
 Press `C-x k` to show the key log. It sits above the modeline and records each
-chord as you press it, with whether Editor recognised it and whether anything
+chord as you press it, with whether Towncat recognised it and whether anything
 answered.
 
-A chord shown as recognised but unanswered is a chord Editor knows about and
+A chord shown as recognised but unanswered is a chord Towncat knows about and
 has deliberately left empty — see below. A chord shown as unrecognised reached
 the browser engine underneath. Press `C-x k` again to hide the log.
 
 The log is the thing to read from if you are reporting a key that misbehaves:
 it says exactly what arrived.
 
-## Chords Editor answers with nothing
+## Chords Towncat answers with nothing
 
 A chord that opens a dead end is worse than one that does nothing: it looks
-like a feature and is not. Editor therefore takes a small number of chords off
+like a feature and is not. Towncat therefore takes a small number of chords off
 the keymaps rather than answering them, and the key falls through as though the
 binding had never existed.
 

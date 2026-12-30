@@ -75,6 +75,7 @@ describe("the new document panel", () => {
   it("opens with an empty title, no folder chosen, and Create disabled", async () => {
     const { panel } = panelWith();
     await panel.open();
+    expect(panel.element.querySelector(".new-document-note")?.textContent).toContain("Towncat");
     expect(title(panel)?.value).toBe("");
     expect(panel.element.textContent).toContain("No folder chosen yet.");
     expect(create(panel)?.disabled).toBe(true);

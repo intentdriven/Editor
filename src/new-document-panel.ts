@@ -11,6 +11,7 @@
  */
 
 import { focusFirstControl, type PanelFocus } from "./focus";
+import { APP_NAME } from "./product";
 
 /** The chord that opens the panel. */
 export const NEW_DOCUMENT_OPEN_CHORD = "C-x C-n";
@@ -142,8 +143,7 @@ export function createNewDocumentPanel(
     const note = document.createElement("p");
     note.className = "new-document-note";
     note.textContent =
-      "Editor writes the smallest thing that is already a book: your title, " +
-      "one Part, one chapter. Nothing else is seeded.";
+      `${APP_NAME} writes your title, one Part and one chapter.`;
 
     const titleField = field("Title", "title");
     titleInput = titleField.input;

@@ -17,6 +17,7 @@
 
 import type { Outline, OutlineNode } from "./core/outline";
 import type { Chapter, DocumentTree, Part } from "./doctree";
+import { APP_NAME } from "./product";
 
 /**
  * What a chapter carries, beyond its outline.
@@ -230,7 +231,7 @@ export function createSidebar(hooks: SidebarHooks): Sidebar {
 
   const heading = document.createElement("h1");
   heading.className = "sidebar-heading";
-  heading.textContent = "Editor";
+  heading.textContent = APP_NAME;
 
   const openButton = document.createElement("button");
   openButton.type = "button";

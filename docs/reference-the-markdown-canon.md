@@ -1,13 +1,13 @@
 # The Markdown canon
 
-Every construct Editor knows, the exact form to write, and what each of the
+Every construct Towncat knows, the exact form to write, and what each of the
 three renderings does with it.
 
-Nothing here is an invention of Editor's. Each construct is written in one of
+Nothing here is an invention of Towncat's. Each construct is written in one of
 Pandoc's five permitted forms — a fenced div with attributes, a heading
 attribute, an image attribute, a bracketed span attribute, or an HTML comment —
 or is Pandoc's own citation or footnote, which are not extensions at all. A
-tool that knows nothing about Editor reads a chapter and shows every word of
+tool that knows nothing about Towncat reads a chapter and shows every word of
 it.
 
 The two tables below are generated from the two tables the code itself reads:

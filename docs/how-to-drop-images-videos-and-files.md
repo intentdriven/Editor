@@ -1,10 +1,10 @@
 # How to drop images, videos and files
 
-Drag a file from Finder onto the editing surface and Editor takes it into the
+Drag a file from Finder onto the editing surface and Towncat takes it into the
 document for you: it copies the bytes into the Part you dropped on, writes the
 reference where your cursor is, and leaves the file you dragged exactly as it
 was. This page says what happens to each kind of file, and what to do when
-Editor refuses one.
+Towncat refuses one.
 
 ## Before you start
 
@@ -14,7 +14,7 @@ Editor refuses one.
 
 ## Drop a picture
 
-Drag a PNG, JPEG, GIF, SVG, WebP or AVIF onto the text. Editor copies it into
+Drag a PNG, JPEG, GIF, SVG, WebP or AVIF onto the text. Towncat copies it into
 `assets/` beside the chapter and writes an image reference at the cursor:
 
 ```markdown
@@ -26,10 +26,10 @@ away — the cursor is left inside the brackets for exactly that.
 
 Each Part keeps its own `assets/` folder, so two Parts may each hold a
 `lantern.jpg` and neither reference climbs out of its Part. Drop the same file
-into a second Part and Editor copies it again rather than pointing across: a
+into a second Part and Towncat copies it again rather than pointing across: a
 Part that carries its own pictures can be moved, and its chapters still read.
 
-Drop the same file twice into the same Part and Editor writes one copy and
+Drop the same file twice into the same Part and Towncat writes one copy and
 points both references at it.
 
 The copy keeps the name you gave the file. Where that name carries a space or
@@ -40,7 +40,7 @@ the lectern and reaches the site; a published copy is renamed to the plain
 characters a web address reads without escaping (`a-lantern.jpg`), and the
 page points at that name.
 
-### What Editor takes out of a picture
+### What Towncat takes out of a picture
 
 Every copied picture loses its metadata before it reaches the document folder:
 EXIF, IPTC and XMP on a JPEG, the text chunks and `eXIf` on a PNG, the `EXIF`
@@ -72,7 +72,7 @@ decoded.
 
 ## Drop a video
 
-Drop a video file and Editor writes a video block naming it as a local source:
+Drop a video file and Towncat writes a video block naming it as a local source:
 
 ```markdown
 ::: {.video}
@@ -80,7 +80,7 @@ Drop a video file and Editor writes a video block naming it as a local source:
 :::
 ```
 
-Paste or drag a public video address instead and Editor writes the same block
+Paste or drag a public video address instead and Towncat writes the same block
 with a `remote:` source. Nothing is fetched and nothing is probed: the address
 is read, not visited.
 
@@ -96,7 +96,7 @@ cursor left in the link text so you can name it.
 ## Large files
 
 A file at or above the copied-asset threshold — 8 MiB, unless your
-`document.yaml` sets `asset_threshold_bytes` — is not copied. Editor records it
+`document.yaml` sets `asset_threshold_bytes` — is not copied. Towncat records it
 in `assets.json` under the name of the folder it came from, and writes an
 `asset:` reference:
 
@@ -111,13 +111,13 @@ caption with the picture missing.
 
 ## When a drop is refused
 
-One bad file never costs you the others: Editor takes what it can and names
+One bad file never costs you the others: Towncat takes what it can and names
 each refusal in the modeline. The common ones are:
 
 | The modeline says | What to do |
 |---|---|
 | the image could not be converted | Export the photograph as JPEG and drop that. |
-| carries metadata Editor cannot take out | Export the AVIF without metadata. |
+| carries metadata Towncat cannot take out | Export the AVIF without metadata. |
 | larger than the … an image conversion reads | Resize or re-export the picture. |
 | a folder is not a file to drop | Drop the files, not the folder. |
 
@@ -127,6 +127,6 @@ it is.
 
 ## What is never written
 
-Editor holds no path you gave it. A drop is named to the shell by a nonce that
+Towncat holds no path you gave it. A drop is named to the shell by a nonce that
 expires after thirty seconds, and every reference written into a chapter is
 relative to that chapter and percent-encoded — never a path on this machine.

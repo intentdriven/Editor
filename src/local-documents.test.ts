@@ -203,6 +203,29 @@ interface InteractionCheck {
   readonly run: (doc: LoadedDocument, rendered: RenderedVariant) => void | Promise<void>;
 }
 
+function containsLocalName(html: string, name: string, kind: "account" | "host" = "account"): boolean {
+  // Filenames can join an account to a title with a hyphen or underscore.
+  // Both are part of the existing hostname boundary.
+  const character = kind === "host" ? "[\\w-]" : "[a-z0-9]";
+  return name !== "" && new RegExp(
+    `(?<!${character})${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!${character})`,
+    "i",
+  ).test(html);
+}
+
+it("distinguishes complete local names from words in a document (iss-2612291846324567)", () => {
+  expect(containsLocalName('content="width=device-width"', "ice")).toBe(false);
+  expect(containsLocalName("malice", "alice")).toBe(false);
+  expect(containsLocalName("Author: Alice", "alice")).toBe(true);
+  expect(containsLocalName("<title>alice-notes</title>", "alice")).toBe(true);
+  expect(containsLocalName('href="exports/alice_report.pdf"', "alice")).toBe(true);
+  expect(containsLocalName('data-owner="a.b"', "a.b")).toBe(true);
+  expect(containsLocalName("axb", "a.b")).toBe(false);
+  expect(containsLocalName("/a/bob/notes", "bob")).toBe(true);
+  expect(containsLocalName("alice-notes", "alice", "host")).toBe(false);
+  expect(containsLocalName("text", "")).toBe(false);
+});
+
 /**
  * The interactions the article and the deck carry today.
  *
@@ -264,21 +287,15 @@ const INTERACTION_CHECKS: readonly InteractionCheck[] = [
           "local documents: the hostname is too generic to identify this machine; the hostname check is skipped",
         );
       }
-      const hostWord = new RegExp(
-        `(?<![\\w-])${host.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`,
-        "i",
-      );
       for (const [label, html] of [
         ["article", rendered.article],
         ["deck", rendered.deck],
       ] as const) {
-        expect(html, `${label}: an absolute POSIX path`).not.toMatch(/\/(?:Users|home)\//);
-        expect(html, `${label}: an absolute Windows path`).not.toMatch(/[A-Za-z]:\\/);
-        if (username !== "") {
-          expect(html, `${label}: the local username`).not.toContain(username);
-        }
+        expect(/\/(?:Users|home)\//.test(html), `${label}: an absolute POSIX path`).toBe(false);
+        expect(/[A-Za-z]:\\/.test(html), `${label}: an absolute Windows path`).toBe(false);
+        expect(containsLocalName(html, username), `${label}: the local username`).toBe(false);
         if (hostIdentifies) {
-          expect(html, `${label}: the local hostname`).not.toMatch(hostWord);
+          expect(containsLocalName(html, host, "host"), `${label}: the local hostname`).toBe(false);
         }
       }
     },

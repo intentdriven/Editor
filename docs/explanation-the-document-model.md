@@ -1,12 +1,12 @@
 # The document model and the three renderings
 
-This page explains the shape of a document in Editor and why one file becomes
+This page explains the shape of a document in Towncat and why one file becomes
 three different things. It is background, not instructions: nothing here needs
 doing.
 
 ## A document is a folder
 
-There is no project file, no database, and no format only Editor can open. A
+There is no project file, no database, and no format only Towncat can open. A
 document is a folder on your disk:
 
 ```
@@ -30,12 +30,12 @@ Parts, so a chapter is only ever its own text.
 Nothing about your machine goes anywhere near the folder. Where the production
 repository is, which remote it pushes to, what the site is reached at, and the
 folders you drop assets from are facts about this computer, and they live in
-Editor's own configuration directory. You can hand someone the folder and it
+Towncat's own configuration directory. You can hand someone the folder and it
 carries no trace of you.
 
-The consequence worth naming: your document outlives Editor. Git can diff it,
+The consequence worth naming: your document outlives Towncat. Git can diff it,
 `grep` can search it, Pandoc can convert it, and a text editor from 1990 can
-open it. If Editor were to vanish tomorrow you would still have every word.
+open it. If Towncat were to vanish tomorrow you would still have every word.
 
 ## One parse
 
@@ -104,7 +104,7 @@ it does is nothing.
 ## Why the deck reflows instead of scaling
 
 Presentation engines usually fix a slide's size and scale it to the screen.
-Editor does not: the deck runs with layout disabled and its own stylesheet, and
+Towncat does not: the deck runs with layout disabled and its own stylesheet, and
 a slide lays itself out at the reader's own width.
 
 The price is that exact visual placement is not available — you cannot put a
@@ -116,7 +116,7 @@ to fit.
 ## What publishing produces
 
 Publishing writes a version folder into a git repository you own and pushes it
-with your own git. Editor holds no account and no token.
+with your own git. Towncat holds no account and no token.
 
 Each version is identified by a hash of its content alone — no clock, no random
 value, no path from your machine — so republishing unchanged text lands on the
@@ -126,5 +126,5 @@ always point at the newest one: the deck first, because that is what a lectern
 needs, and the article second.
 
 Unlisted is not private. Anyone holding the link can read it, and a link once
-sent cannot be recalled. Editor says so at every publish, behind no disclosure,
+sent cannot be recalled. Towncat says so at every publish, behind no disclosure,
 because it is the one thing about publishing that cannot be undone.

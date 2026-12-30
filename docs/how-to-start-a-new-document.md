@@ -15,7 +15,7 @@ folder are given.
 
 Type the document's title. It is used twice: as the title in the document's
 metadata, and, exactly as you typed it, as the level-one heading of the one
-chapter Editor writes.
+chapter Towncat writes.
 
 Press **Choose folder…**. The system's own folder dialog opens; pick an
 empty folder, or one that does not already hold a document. Cancelling the
@@ -26,7 +26,7 @@ dialog leaves the panel exactly as it was.
 Press **Create**, or close the panel with `C-g` or Escape to abandon it —
 nothing is written until you press Create.
 
-Editor writes:
+Towncat writes:
 
 ```
 the-lantern-papers/
@@ -56,7 +56,7 @@ chapter. Choose a different folder, or an empty one, and try again.
 
 ## Growing it
 
-The structure is the file system, from the first second. Close Editor and
+The structure is the file system, from the first second. Close Towncat and
 open the same folder in any Markdown tool, put it under version control, or
 hand it to someone else — every file in it is plain text.
 
