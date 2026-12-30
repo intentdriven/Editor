@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: not yet implemented
-        run: echo "stub: map #15 verifies the asset manifest here"
+        run: 'echo "stub: map #15 verifies the asset manifest here"'
 
   # ---------------------------------------------------------------------
   # STUB — the journal PDF (map #21, itd-2609051336019782).
@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: not yet implemented
-        run: echo "stub: map #21 renders the PDF here"
+        run: 'echo "stub: map #21 renders the PDF here"'
 
   # ---------------------------------------------------------------------
   # STUB — the access policy (map #20, itd-2609051336005698).
@@ -75,4 +75,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: not yet implemented
-        run: echo "stub: map #20 applies the access policy here"
+        run: 'echo "stub: map #20 applies the access policy here"'

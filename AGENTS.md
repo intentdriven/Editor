@@ -118,6 +118,10 @@ needs the abcd binary on the path and is deliberately not folded into
 informational warnings about unmaintained transitive crates are allowed and are
 not fixed here.
 
+`.github/workflows/checks.yml` runs all seven on every pull request and on
+`main`, in three jobs: `editor` (the npm commands), `shell` (the Cargo commands,
+on macOS) and `docs`. It pins the Rust, cargo-audit and abcd versions it uses.
+
 ### Frontend, one command at a time
 
 ```sh
