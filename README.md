@@ -10,9 +10,8 @@
 
 <!-- web:intro -->
 
-Editor is a lightweight Markdown editor for notes and presentations.
-Write a draft on Mac, iPad or iPhone, switch between the formatted page
-and its source, and use the outline to jump between headings.
+Editor is a lightweight text editor for Mac and iPad. It also allows you to
+keep track of abcd-managed repositories.
 
 <!-- /web:intro -->
 
@@ -58,13 +57,9 @@ project, see [Test on iPhone and iPad](docs/how-to/test-editor-on-iphone-and-ipa
 The separate presentation editor turns the same Markdown into an article or
 a slide deck. Clone the public repository to explore the examples.
 
-<!-- web:install -->
-
 ```sh
 git clone https://github.com/intentdriven/Editor.git
 ```
-
-<!-- /web:install -->
 
 Start with [Your first talk](docs/tutorial-your-first-talk.md) or
 [preview an article](docs/how-to-preview-and-read-the-article.md).

@@ -1,8 +1,28 @@
 {
-  "highlight": "One file, two views",
+  "highlight": "Coming soon",
+  "color": "#23635e",
+  "background": ["#b9def7", "#8ec5ee", "#74aede"],
   "footer": [
-    { "label": "Documentation", "file": "docs/README.md" },
-    { "label": "Your first talk", "file": "docs/tutorial-your-first-talk.md" },
-    { "label": "Changelog", "file": "CHANGELOG.md" }
+    { "label": "Guide", "file": "docs/how-to/use-the-native-editor.md" }
+  ],
+  "alternatives": [
+    {
+      "name": "MarkEdit",
+      "link": "https://markedit-app.github.io/",
+      "why": "A free Mac app of about 4 MB that opens very long files with ease. There are versions for older macOS too.",
+      "github": "MarkEdit-app/MarkEdit"
+    },
+    {
+      "name": "FSNotes",
+      "link": "https://fsnot.es",
+      "why": "Notes for Mac and iPhone, kept as plain files. It searches thousands of notes and can back them up with Git.",
+      "github": "glushchenko/fsnotes"
+    },
+    {
+      "name": "MarkText",
+      "link": "https://www.marktext.me",
+      "why": "For Mac, Windows and Linux. It shows the formatted page as you type.",
+      "github": "marktext/marktext"
+    }
   ]
 }
