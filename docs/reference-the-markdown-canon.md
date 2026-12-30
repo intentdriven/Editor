@@ -33,6 +33,12 @@ else that takes attributes, such as a heading, a picture or a list item:
 A mark on a table's caption marks the whole table. A mark with no name belongs
 to no variant, so what it holds appears nowhere until you name one.
 
+A mark has to be attached to something: at the end of a heading or a paragraph,
+or right after a picture or a span. On a line of its own under a heading or a
+code block it marks nothing. Publishing and exporting refuse a chapter with such
+a mark, and name its line. The preview does not refuse: it shows the passage to
+everyone. To show a mark as text, write it as code.
+
 ## Insert them from the palette
 
 Press `C-c i`, type a few letters of the name, and press Return. The form

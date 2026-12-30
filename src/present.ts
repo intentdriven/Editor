@@ -34,7 +34,7 @@ import {
 import { buildDeck } from "./core/deck";
 import { parseChapter } from "./core/parse";
 import { DECK_CONFIG, renderSlides } from "./core/render/slides";
-import type { Chapter } from "./core/tree";
+import { walkBlocks, type Chapter } from "./core/tree";
 import { chapterInVariant, variantOrDefault } from "./core/variant";
 import { inShell, pendingDeck, readAsset, readBibliography, type DeckSource } from "./doctree";
 import Reveal, { type RevealEngine } from "./vendor/reveal/reveal.esm.js";
@@ -524,7 +524,8 @@ export function windowTitle(
   variant: string,
 ): string {
   const title = (chapter: Chapter): string | undefined =>
-    chapter.blocks.find((block) => block.kind === "heading" && block.level === 1)?.text;
+    [...walkBlocks(chapter.blocks)].find((block) => block.kind === "heading" && block.level === 1)
+      ?.text;
   const whole = parseChapter(source.text);
   const shown = chapterInVariant(whole, variant);
   if (shown === whole) return source.chapterTitle;

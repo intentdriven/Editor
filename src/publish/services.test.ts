@@ -48,6 +48,17 @@ function readers(overrides: Partial<PublishReaders> = {}): PublishReaders {
 }
 
 describe("the document a publish is given", () => {
+  it("refuses a chapter with a variant mark attached to nothing (iss-2612302136389417)", async () => {
+    const text = '# A chapter\n\n## For the room\n{.variant variant="full"}\n\nWords.\n';
+    const read = readers({
+      readChapters: (paths) =>
+        Promise.resolve({ reads: paths.map((path) => ({ path, text })), failures: [] }),
+    });
+    await expect(documentForPublish(source(), read)).rejects.toThrow(
+      /01-part\/01-opening\.md, line 4/,
+    );
+  });
+
   it("names every chapter relative to the document root", async () => {
     const loaded = await documentForPublish(source(), readers());
     expect(loaded.title).toBe("The Lantern Papers");

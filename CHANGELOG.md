@@ -21,6 +21,8 @@ cites the record it reports.
 
 - **A page for one audience shows nothing marked for another.** Its contents list, reference list and footnotes were read from the whole chapter, so a hidden heading, note or source could appear. The chapter is filtered once, before anything reads it. (iss-2609151509281407, iss-2609151509287105, iss-2609151509281307, iss-2609151509292287)
 - **A mark works wherever attributes do.** On a heading, a picture, a list item, a table cell or a caption, inside a picture's caption or an inline note, and inside a video block, a mark was ignored and what it held was published. A Part, an easter egg or a window title that belongs to a removed passage goes with it. (iss-2612302126240882, iss-2612302126241991)
+- **A mark attached to nothing stops a publish.** A variant mark on a line of its own under a heading, or anywhere else it marks nothing, let the passage through to every audience without a word. Publishing and exporting now refuse the chapter and name the line. (iss-2612302136389417)
+- **A note inside a note is read.** It made the preview and a publish fail. (iss-2612302136385809)
 - **The preview and the deck window agree with a publish** when a document declares no audiences: a marked passage is left out of all three. (iss-2609151509280846)
 - **`M-x` opens from the sidebar.** It did nothing there, and the name typed after it ran the sidebar's own keys. Cancelling it goes back to the sidebar. (iss-2609151454305437, iss-2612302126240089)
 - **Only the window in use shows a cursor.** The others drew a hollow one. (iss-2609151435219952)

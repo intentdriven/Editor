@@ -70,20 +70,30 @@ function inlineText(inlines: readonly Inline[]): string {
   return inlines.map((inline) => inline.text).join("");
 }
 
-function filterInlines(inlines: readonly Inline[], variant: string): readonly Inline[] {
+/** What one pass over the tree takes out. */
+interface Filter {
+  readonly variant: string;
+  /** Labels of the notes the variant left empty, whose marks go with them. */
+  readonly emptied: ReadonlySet<string>;
+}
+
+function filterInlines(inlines: readonly Inline[], filter: Filter): readonly Inline[] {
   return kept(inlines, (inline) => {
-    if (!belongs(inline.variants, variant)) return null;
-    const children = filterInlines(inline.children, variant);
-    return children === inline.children
-      ? inline
-      : { ...inline, children, text: inlineText(children) };
+    if (!belongs(inline.variants, filter.variant)) return null;
+    if (inline.label !== undefined && filter.emptied.has(inline.label)) return null;
+    const children = filterInlines(inline.children, filter);
+    if (children === inline.children) return inline;
+    // A picture is still there without its caption. Anything else emptied, a
+    // note or a link among them, would leave a number or a gap that tells.
+    if (inline.kind !== "image" && !showsSomething(children)) return null;
+    return { ...inline, children, text: inlineText(children) };
   });
 }
 
-function filterRow(row: readonly TableCell[], variant: string): readonly TableCell[] {
+function filterRow(row: readonly TableCell[], filter: Filter): readonly TableCell[] {
   return kept(row, (cell) => {
     // An empty cell and never a missing one: a row keeps its columns.
-    const inlines = belongs(cell.variants, variant) ? filterInlines(cell.inlines, variant) : [];
+    const inlines = belongs(cell.variants, filter.variant) ? filterInlines(cell.inlines, filter) : [];
     return inlines === cell.inlines ? cell : { ...cell, inlines, text: inlineText(inlines) };
   });
 }
@@ -91,6 +101,7 @@ function filterRow(row: readonly TableCell[], variant: string): readonly TableCe
 /** Whether a run would put anything at all on the page. */
 function showsSomething(inlines: readonly Inline[]): boolean {
   for (const inline of walkInlines(inlines)) {
+    if (inline.kind === "image") return true;
     if (inline.kind === "text" || inline.kind === "break") {
       if (inline.text.trim() !== "") return true;
     } else if (inline.children.length === 0) return true;
@@ -133,9 +144,9 @@ function withInlines(block: Block, inlines: readonly Inline[]): Block | null {
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
-function filterTable(block: Block, table: TableContent, variant: string): Block {
-  const head = kept(table.head, (row) => filterRow(row, variant));
-  const body = kept(table.body, (row) => filterRow(row, variant));
+function filterTable(block: Block, table: TableContent, filter: Filter): Block {
+  const head = kept(table.head, (row) => filterRow(row, filter));
+  const body = kept(table.body, (row) => filterRow(row, filter));
   let next = block;
   if (head !== table.head || body !== table.body) {
     const text = [...head, ...body]
@@ -144,7 +155,7 @@ function filterTable(block: Block, table: TableContent, variant: string): Block 
     next = { ...next, table: { head, body }, text };
   }
   const written = block.captionInlines ?? [];
-  const captionInlines = filterInlines(written, variant);
+  const captionInlines = filterInlines(written, filter);
   if (captionInlines !== written) {
     const caption = inlineText(captionInlines).trim();
     const captioned = { ...next, caption, captionInlines };
@@ -164,15 +175,15 @@ function filterTable(block: Block, table: TableContent, variant: string): Block 
  * A block emptied by the filter goes too. An empty heading, quote or bullet
  * would show the reader that something was taken out, and where.
  */
-function filterBlock(block: Block, variant: string): Block | null {
-  if (!belongs(block.variants, variant)) return null;
+function filterBlock(block: Block, filter: Filter): Block | null {
+  if (!belongs(block.variants, filter.variant)) return null;
 
-  const inlines = filterInlines(block.inlines, variant);
+  const inlines = filterInlines(block.inlines, filter);
   if (inlines !== block.inlines) return withInlines(block, inlines);
 
-  if (block.table !== undefined) return filterTable(block, block.table, variant);
+  if (block.table !== undefined) return filterTable(block, block.table, filter);
 
-  const children = filterBlocks(block.children, variant);
+  const children = filterBlocks(block.children, filter);
   if (children !== block.children) {
     const text = children.map((child) => child.text).join("\n");
     if (block.video !== undefined) {
@@ -184,7 +195,7 @@ function filterBlock(block: Block, variant: string): Block | null {
 
   if (block.items !== undefined) {
     const items = kept<ListItem>(block.items, (item) => {
-      const blocks = filterBlocks(item.blocks, variant);
+      const blocks = filterBlocks(item.blocks, filter);
       if (blocks === item.blocks) return item;
       return blocks.length === 0 ? null : { ...item, blocks };
     });
@@ -196,8 +207,8 @@ function filterBlock(block: Block, variant: string): Block | null {
   return block;
 }
 
-function filterBlocks(blocks: readonly Block[], variant: string): readonly Block[] {
-  return kept(blocks, (block) => filterBlock(block, variant));
+function filterBlocks(blocks: readonly Block[], filter: Filter): readonly Block[] {
+  return kept(blocks, (block) => filterBlock(block, filter));
 }
 
 /** A run of blocks without the easter eggs of these ids. */
@@ -207,21 +218,15 @@ function withoutEggs(blocks: readonly Block[], ids: ReadonlySet<string>): readon
       return null;
     }
     const children = withoutEggs(block.children, ids);
-    return children === block.children ? block : { ...block, children };
+    const items = kept<ListItem>(block.items ?? [], (item) => {
+      const held = withoutEggs(item.blocks, ids);
+      if (held === item.blocks) return item;
+      return held.length === 0 ? null : { ...item, blocks: held };
+    });
+    if (children !== block.children) return { ...block, children };
+    if (block.items === undefined || items === block.items) return block;
+    return items.length === 0 ? null : { ...block, items };
   });
-}
-
-/**
- * The blocks without every easter egg whose marker the filter took out.
- *
- * An egg belongs to the passage its marker sits in, as a footnote does. The
- * author's own orphans stay, for the sidebar to name.
- */
-function withoutOrphanedEggs(chapter: Chapter, blocks: readonly Block[]): readonly Block[] {
-  const { matched } = analyseEggs(chapter);
-  const { orphanBlocks } = analyseEggs({ ...chapter, blocks });
-  const orphaned = new Set(orphanBlocks.filter((id) => matched.has(id)));
-  return orphaned.size === 0 ? blocks : withoutEggs(blocks, orphaned);
 }
 
 /** Every note label a run of blocks refers to, wherever the mark sits. */
@@ -233,6 +238,7 @@ function labelsIn(blocks: readonly Block[], into: Set<string>): void {
   };
   for (const block of blocks) {
     read(block.inlines);
+    read(block.captionInlines ?? []);
     labelsIn(block.children, into);
     for (const item of block.items ?? []) labelsIn(item.blocks, into);
     for (const row of [...(block.table?.head ?? []), ...(block.table?.body ?? [])]) {
@@ -244,7 +250,7 @@ function labelsIn(blocks: readonly Block[], into: Set<string>): void {
 /** Every note label reachable from a run of blocks, through other notes too. */
 function reachable(
   blocks: readonly Block[],
-  footnotes: Readonly<Record<string, FootnoteDefinition>>,
+  footnotes: Footnotes,
 ): Set<string> {
   const found = new Set<string>();
   labelsIn(blocks, found);
@@ -254,33 +260,83 @@ function reachable(
   return found;
 }
 
+type Footnotes = Readonly<Record<string, FootnoteDefinition>>;
+
+/** Map every note's blocks, and hand back the same record where nothing changed. */
+function mapNotes(
+  footnotes: Footnotes,
+  change: (blocks: readonly Block[]) => readonly Block[],
+): Footnotes {
+  let same = true;
+  const out: Record<string, FootnoteDefinition> = {};
+  for (const [label, definition] of Object.entries(footnotes)) {
+    const blocks = change(definition.blocks);
+    if (blocks !== definition.blocks) same = false;
+    out[label] = blocks === definition.blocks ? definition : { ...definition, blocks };
+  }
+  return same ? footnotes : out;
+}
+
+/** A chapter without what is marked for others, and without marks of notes that left nothing. */
+function withoutMarked(chapter: Chapter, variant: string): Chapter {
+  const emptied = new Set<string>();
+  for (;;) {
+    const filter: Filter = { variant, emptied: new Set(emptied) };
+    const blocks = filterBlocks(chapter.blocks, filter);
+    const footnotes = mapNotes(chapter.footnotes, (held) => filterBlocks(held, filter));
+    for (const [label, note] of Object.entries(footnotes)) {
+      if (note.blocks.length === 0 && (chapter.footnotes[label]?.blocks.length ?? 0) > 0) {
+        emptied.add(label);
+      }
+    }
+    if (emptied.size > filter.emptied.size) continue;
+    if (blocks === chapter.blocks && footnotes === chapter.footnotes) return chapter;
+    return { ...chapter, blocks, footnotes };
+  }
+}
+
+/**
+ * The chapter without the notes and easter eggs that only a removed passage used.
+ *
+ * Each may hold the last mark of another, so this runs until nothing goes. What
+ * nothing referred to in the first place stays, for the sidebar to name.
+ */
+function withoutOrphans(whole: Chapter, filtered: Chapter): Chapter {
+  const used = reachable(whole.blocks, whole.footnotes);
+  const { matched } = analyseEggs(whole);
+  let chapter = filtered;
+  for (;;) {
+    const left = reachable(chapter.blocks, chapter.footnotes);
+    const notes = Object.entries(chapter.footnotes);
+    const held = notes.filter(([label]) => left.has(label) || !used.has(label));
+    if (held.length < notes.length) {
+      chapter = { ...chapter, footnotes: Object.fromEntries(held) };
+    }
+    const orphaned = new Set(analyseEggs(chapter).orphanBlocks.filter((id) => matched.has(id)));
+    if (orphaned.size === 0) return chapter;
+    const next: Chapter = {
+      ...chapter,
+      blocks: withoutEggs(chapter.blocks, orphaned),
+      footnotes: mapNotes(chapter.footnotes, (blocks) => withoutEggs(blocks, orphaned)),
+    };
+    if (next.blocks === chapter.blocks && next.footnotes === chapter.footnotes) return chapter;
+    chapter = next;
+  }
+}
+
 /**
  * A chapter with everything outside one variant gone.
  *
  * Whatever is marked goes whole, with what it holds. A footnote goes when its
- * last mark went with a removed passage, since its text belongs to that passage, and an
- * easter egg goes with its marker. A note nothing refers to stays, since no variant took it out.
+ * last mark went with a removed passage, since its text belongs to that
+ * passage, and an easter egg goes with its marker. A note nothing refers to
+ * stays, since no variant took it out.
  *
  * `null` names no variant and changes nothing. A chapter with nothing to
  * remove is handed back as it is.
  */
 export function chapterInVariant(chapter: Chapter, variant: string | null): Chapter {
   if (variant === null) return chapter;
-  const blocks = withoutOrphanedEggs(chapter, filterBlocks(chapter.blocks, variant));
-
-  const filtered: Record<string, FootnoteDefinition> = {};
-  let changed = blocks !== chapter.blocks;
-  for (const [label, definition] of Object.entries(chapter.footnotes)) {
-    const held = filterBlocks(definition.blocks, variant);
-    if (held !== definition.blocks) changed = true;
-    filtered[label] = held === definition.blocks ? definition : { ...definition, blocks: held };
-  }
-  if (!changed) return chapter;
-
-  const before = reachable(chapter.blocks, chapter.footnotes);
-  const after = reachable(blocks, filtered);
-  const footnotes = Object.fromEntries(
-    Object.entries(filtered).filter(([label]) => after.has(label) || !before.has(label)),
-  );
-  return { ...chapter, blocks, footnotes };
+  const filtered = withoutMarked(chapter, variant);
+  return filtered === chapter ? chapter : withoutOrphans(chapter, filtered);
 }

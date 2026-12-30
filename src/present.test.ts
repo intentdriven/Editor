@@ -259,6 +259,12 @@ describe("the present window's title (iss-2612302126241991)", () => {
     expect(windowTitle(source(text), "full")).toBe("Lantern");
     expect(windowTitle(source('# SECRET {.variant variant="talk"}\n\nWords.\n'), "full")).toBe("01-lantern");
   });
+
+  it("finds a title inside a block marked for the audience", () => {
+    const text =
+      '::: {.variant variant="talk"}\n# SECRET\n:::\n\n::: {.variant variant="full"}\n# Full title\n:::\n';
+    expect(windowTitle(source(text), "full")).toBe("Full title");
+  });
 });
 
 describe("starting the engine on a deck", () => {

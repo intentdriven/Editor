@@ -21,8 +21,10 @@ import {
   INLINE_NOTE_PREFIX,
   UNRESOLVED_VARIANT,
   emptyAttributes,
+  isMarked,
   parseAttributes,
   walkInlines,
+  WRITTEN_MARK,
   type Attributes,
   type Block,
   type BlockKind,
@@ -119,6 +121,8 @@ interface ParseContext {
   readonly table: LineTable;
   readonly footnotes: Record<string, FootnoteDefinition>;
   readonly env: FootnoteEnv;
+  /** Every token whose attributes the tree took, which is what makes a mark count. */
+  readonly read: Set<Token>;
 }
 
 /** The shape `markdown-it-footnote` leaves in the parse environment. */
@@ -177,10 +181,23 @@ function attributesOf(token: Token): Attributes {
   const pairs: Record<string, string> = {};
   for (const [name, value] of list) {
     if (name === "id") id = value;
+    else if (name === "variant" && pairs[name] !== undefined) pairs[name] = shared(pairs[name], value);
     else if (name === "class") classes.push(...value.split(/\s+/).filter(Boolean));
     else if (!SYNTAX_ATTRIBUTES.includes(name)) pairs[name] = value;
   }
   return { id, classes, pairs };
+}
+
+/** The names two marks on one node share: both have to hold, so only these see it. */
+function shared(first: string, second: string): string {
+  const names = second.split(/\s+/);
+  return first.split(/\s+/).filter((name) => names.includes(name)).join(" ");
+}
+
+/** A token's attributes, noted as read into the tree. */
+function take(token: Token, context: ParseContext): Attributes {
+  context.read.add(token);
+  return attributesOf(token);
 }
 
 /**
@@ -188,20 +205,24 @@ function attributesOf(token: Token): Attributes {
  *
  * `markdown-it-attrs` reads a `{...}` fence and moves it onto the token, which
  * leaves `info` empty; a fence written Pandoc's other way, `::: notes`, keeps
- * its info and means the class of that name.
+ * its info and means the class of that name. Either may come with the other,
+ * as in `::: notes {.variant variant="talk"}`, and then both hold.
  */
-function divAttributes(token: Token): Attributes {
+function divAttributes(token: Token, context: ParseContext): Attributes {
   const info = token.info.trim();
-  if (info === "") return attributesOf(token);
-  if (info.startsWith("{")) return parseAttributes(info);
-  return { id: null, classes: info.split(/\s+/).filter(Boolean), pairs: {} };
+  const moved = take(token, context);
+  if (info === "") return moved;
+  const written = info.startsWith("{")
+    ? parseAttributes(info)
+    : { id: null, classes: info.split(/\s+/).filter(Boolean), pairs: {} };
+  return mergeAttributes(written, moved);
 }
 
 /**
  * The variant names an attribute set declares.
  *
- * Three cases, and they are not the same thing. No `.variant` class at all is
- * "every variant", and reads as the empty list. `.variant variant="talk"` is
+ * Three cases, and they are not the same thing. No mark at all is "every
+ * variant", and reads as the empty list. `.variant variant="talk"` is
  * that one variant. `.variant variant=""` — the form the palette inserts, with
  * the name still to be typed — is marked but unresolved: it belongs to no
  * variant yet, and rendering it into every variant would publish text the
@@ -209,14 +230,14 @@ function divAttributes(token: Token): Attributes {
  * a name no author can write, so it matches nothing.
  */
 function variantsOf(attributes: Attributes): string[] {
-  if (!attributes.classes.includes("variant")) return [];
+  if (!isMarked(attributes)) return [];
   const named = (attributes.pairs["variant"] ?? "").split(/\s+/).filter(Boolean);
   return named.length === 0 ? [UNRESOLVED_VARIANT] : named;
 }
 
 /** The `variants` of a node that says so only when the author marked it. */
-function markOf(token: Token | undefined): { variants?: string[] } {
-  const variants = token === undefined ? [] : variantsOf(attributesOf(token));
+function markOf(token: Token | undefined, context: ParseContext): { variants?: string[] } {
+  const variants = token === undefined ? [] : variantsOf(take(token, context));
   return variants.length === 0 ? {} : { variants };
 }
 
@@ -258,7 +279,7 @@ function inlinesFrom(
   for (const token of tokens) {
     const container = INLINE_CONTAINERS[token.type.replace(/_(open|close)$/, "")];
     if (token.nesting === 1 && container !== undefined) {
-      const attributes = attributesOf(token);
+      const attributes = take(token, context);
       const children: Inline[] = [];
       const node: Inline = {
         kind: container,
@@ -267,7 +288,7 @@ function inlinesFrom(
         children,
         ...(token.attrGet("href") !== null ? { href: token.attrGet("href") ?? "" } : {}),
         ...(token.attrGet("title") !== null ? { title: token.attrGet("title") ?? "" } : {}),
-        ...(container === "span" ? { variants: variantsOf(attributes) } : markOf(token)),
+        ...(container === "span" ? { variants: variantsOf(attributes) } : markOf(token, context)),
       };
       stack.push({ node, children });
       continue;
@@ -288,7 +309,7 @@ function inlinesFrom(
           text: token.content,
           attributes: emptyAttributes(),
           children: [],
-          ...markOf(token),
+          ...markOf(token, context),
         });
         break;
       case "softbreak":
@@ -300,15 +321,16 @@ function inlinesFrom(
         break;
       case "image": {
         const children = inlinesFrom(token.children ?? [], context);
+        const mark = markOf(token, context);
         push({
           kind: "image",
           // The alt text is the caption, and it is inline content of its own:
           // the examples write a citation inside one. As written, except where
           // it holds a mark, whose markup is no part of the caption.
-          text: holdsMark(children) || markOf(token).variants ? textOf(children) : token.content,
+          text: holdsMark(children) || mark.variants ? textOf(children) : token.content,
           attributes: attributesOf(token),
           children,
-          ...markOf(token),
+          ...mark,
           src: token.attrGet("src") ?? "",
           title: token.attrGet("title") ?? "",
         });
@@ -350,7 +372,7 @@ function inlinesFrom(
           text: textOf(children),
           attributes: emptyAttributes(),
           children,
-          ...markOf(entry?.owner),
+          ...markOf(entry?.owner, context),
           label: `${INLINE_NOTE_PREFIX}${String(id)}`,
         });
         break;
@@ -417,7 +439,7 @@ function tableFrom(
         text: textOf(inlines),
         align: alignOf(token),
         header: token.type === "th_open",
-        ...markOf(token),
+        ...markOf(token, context),
       });
     }
   }
@@ -427,8 +449,9 @@ function tableFrom(
 /**
  * Read the `- role: reference` lines of a `.video` div from its own source.
  *
- * `first` is the one-based line the source starts on. An attribute block that
- * closes a line is the item's, and no part of the reference.
+ * `first` is the one-based line the source starts on. A variant mark that
+ * closes a line is the item's, and no part of the reference; any other braces
+ * are the reference's own.
  */
 function videoFrom(attributes: Attributes, source: string, first: number): Video {
   const sources: VideoSource[] = [];
@@ -438,7 +461,9 @@ function videoFrom(attributes: Attributes, source: string, first: number): Video
     const role = match[1] ?? "";
     sources.push({
       role,
-      reference: (match[2] ?? "").replace(/\s*\{[^{}]*\}\s*$/, "").trim(),
+      reference: (match[2] ?? "")
+        .replace(/\s*\{[^{}]*\}\s*$/, (braces) => (WRITTEN_MARK.test(braces) ? "" : braces))
+        .trim(),
       known: (VIDEO_ROLES as readonly string[]).includes(role),
       line: first + at,
     });
@@ -517,7 +542,7 @@ function blocksFrom(
           inline?.type === "inline" ? inlinesFrom(inline.children ?? [], context) : [];
         blocks.push(
           makeBlock("heading", rangeOfLines(context.table, start, end), variants, {
-            attributes: attributesOf(token),
+            attributes: take(token, context),
             level: Number(token.tag.slice(1)) || 1,
             inlines,
             text: textOf(inlines).trim(),
@@ -533,11 +558,19 @@ function blocksFrom(
         const inlines =
           inline?.type === "inline" ? inlinesFrom(inline.children ?? [], context) : [];
         const range = rangeOfLines(context.table, start, end);
-        const only = onlyImage(inlines);
+        const paragraph = take(token, context);
+        const picture = onlyImage(inlines);
+        // A mark after a space or on the next line is the paragraph's, and the
+        // paragraph is the picture. Where both are marked the paragraph stays,
+        // so that each mark holds on its own.
+        const only =
+          picture !== null && isMarked(paragraph) && isMarked(picture.attributes) ? null : picture;
         if (only !== null) {
           blocks.push(
             makeBlock("image", range, variants, {
-              attributes: only.attributes,
+              attributes: isMarked(paragraph)
+                ? mergeAttributes(paragraph, only.attributes)
+                : only.attributes,
               inlines,
               text: only.text,
               image: {
@@ -550,7 +583,7 @@ function blocksFrom(
         } else {
           blocks.push(
             makeBlock("paragraph", range, variants, {
-              attributes: attributesOf(token),
+              attributes: paragraph,
               inlines,
               text: textOf(inlines),
             }),
@@ -561,7 +594,7 @@ function blocksFrom(
       }
       case "div_open": {
         const close = closeOf(tokens, index, to);
-        const attributes = divAttributes(token);
+        const attributes = divAttributes(token, context);
         const inherited = variantsWithin(attributes, variants);
         const children = blocksFrom(tokens, index + 1, close, context, inherited);
         const [start, end] = mapOf(token, [0, 0]);
@@ -582,12 +615,13 @@ function blocksFrom(
       }
       case "blockquote_open": {
         const close = closeOf(tokens, index, to);
-        const inherited = variantsWithin(attributesOf(token), variants);
+        const attributes = take(token, context);
+        const inherited = variantsWithin(attributes, variants);
         const children = blocksFrom(tokens, index + 1, close, context, inherited);
         const [start, end] = mapOf(token, [0, 0]);
         blocks.push(
           makeBlock("quote", rangeOfLines(context.table, start, end), variants, {
-            attributes: attributesOf(token),
+            attributes,
             children,
             text: children.map((child) => child.text).join("\n"),
           }),
@@ -598,14 +632,15 @@ function blocksFrom(
       case "bullet_list_open":
       case "ordered_list_open": {
         const close = closeOf(tokens, index, to);
-        const inherited = variantsWithin(attributesOf(token), variants);
+        const attributes = take(token, context);
+        const inherited = variantsWithin(attributes, variants);
         const items: ListItem[] = [];
         let cursor = index + 1;
         while (cursor < close) {
           const item = tokens[cursor];
           if (item?.type === "list_item_open") {
             const itemClose = closeOf(tokens, cursor, close);
-            const own = variantsWithin(attributesOf(item), inherited);
+            const own = variantsWithin(take(item, context), inherited);
             items.push({
               blocks: blocksFrom(tokens, cursor + 1, itemClose, context, own),
             });
@@ -617,7 +652,7 @@ function blocksFrom(
         const [start, end] = mapOf(token, [0, 0]);
         blocks.push(
           makeBlock("list", rangeOfLines(context.table, start, end), variants, {
-            attributes: attributesOf(token),
+            attributes,
             ordered: token.type === "ordered_list_open",
             items,
             text: items
@@ -634,7 +669,7 @@ function blocksFrom(
         const [start, end] = mapOf(token, [0, 0]);
         blocks.push(
           makeBlock("table", rangeOfLines(context.table, start, end), variants, {
-            attributes: attributesOf(token),
+            attributes: take(token, context),
             table,
             text: [...table.head, ...table.body]
               .map((row) => row.map((cell) => cell.text).join(" | "))
@@ -646,7 +681,8 @@ function blocksFrom(
       }
       case "footnote_reference_open": {
         const close = closeOf(tokens, index, to);
-        const children = blocksFrom(tokens, index + 1, close, context, variants);
+        const inherited = variantsWithin(take(token, context), variants);
+        const children = blocksFrom(tokens, index + 1, close, context, inherited);
         const meta = token.meta as { label?: string } | null;
         const label = meta?.label ?? "";
         // A definition with nothing in it is still a definition: the label is
@@ -680,7 +716,7 @@ function blocksFrom(
         const [start, end] = mapOf(token, [0, 0]);
         blocks.push(
           makeBlock("code", rangeOfLines(context.table, start, end), variants, {
-            attributes: attributesOf(token),
+            attributes: take(token, context),
             info: token.info.trim(),
             text: token.content,
           }),
@@ -692,7 +728,7 @@ function blocksFrom(
         const [start, end] = mapOf(token, [0, 0]);
         blocks.push(
           makeBlock("rule", rangeOfLines(context.table, start, end), variants, {
-            attributes: attributesOf(token),
+            attributes: take(token, context),
           }),
         );
         index += 1;
@@ -745,12 +781,21 @@ function captionOf(inlines: readonly Inline[]): readonly Inline[] {
     : inlines;
 }
 
-/** Two attribute sets, the later one winning where they name the same thing. */
+/**
+ * Two attribute sets, the later one winning where they name the same thing.
+ *
+ * Two marks are the exception: neither wins, and the node belongs to the
+ * variants both name.
+ */
 function mergeAttributes(first: Attributes, second: Attributes): Attributes {
+  const pairs = { ...first.pairs, ...second.pairs };
+  if (isMarked(first) && isMarked(second)) {
+    pairs["variant"] = shared(first.pairs["variant"] ?? "", second.pairs["variant"] ?? "");
+  }
   return {
     id: second.id ?? first.id,
     classes: [...new Set([...first.classes, ...second.classes])],
-    pairs: { ...first.pairs, ...second.pairs },
+    pairs,
   };
 }
 
@@ -888,10 +933,99 @@ export function parseChapter(source: string): Chapter {
 
   const env: FootnoteEnv = {};
   const tokens = markdown.parse(body, env);
-  const context: ParseContext = { table, footnotes: {}, env };
+  const context: ParseContext = { table, footnotes: {}, env, read: new Set() };
   const blocks = blocksFrom(tokens, 0, tokens.length, context, []);
 
-  return { source, frontMatter, blocks, footnotes: context.footnotes };
+  const strayMarks = strayMarksIn(tokens, context);
+  return {
+    source,
+    frontMatter,
+    blocks,
+    footnotes: context.footnotes,
+    ...(strayMarks.length === 0 ? {} : { strayMarks }),
+  };
+}
+
+/**
+ * The lines of a table with a mark in a cell past its last column.
+ *
+ * Markdown drops such a cell, so `| secret |{.variant variant="talk"}` leaves
+ * no token to find the mark in and only the source still has it.
+ */
+function surplusMarks(run: readonly Token[], at: number, table: LineTable): number[] {
+  const [start, end] = run[at]?.map ?? [0, 0];
+  const headEnd = run.findIndex((token, index) => index > at && token.type === "thead_close");
+  const columns = run.slice(at, headEnd).filter((token) => token.type === "th_open").length;
+  const lines: number[] = [];
+  for (let line = start + 2; line < end; line += 1) {
+    const cells = (table.lines[line] ?? "").replace(/^[\s>]*\|?/, "").split(/(?<!\\)\|/);
+    if (cells.slice(columns).some((cell) => WRITTEN_MARK.test(cell))) lines.push(line + 1);
+  }
+  return lines;
+}
+
+/** The attribute values whose text is shown, where a mark can only be a mistake. */
+const SHOWN_ATTRIBUTES = ["title", "caption", "label"];
+
+/**
+ * The lines of every variant mark the tree did not take.
+ *
+ * This is the other side of reading marks one kind of token at a time: it asks
+ * of every token whether a mark is there and was not read, so a position nobody
+ * thought of is found here instead of on a public page. A mark counts as stray
+ * when it is still text, when no block or span took it, or when what took it
+ * holds nothing, as a mark on a line of its own under a heading does. Where a
+ * div is never closed, no marked div in the chapter is certain to hold what it
+ * was put around: `:::{.variant variant="talk"}` typed to end one opens another.
+ */
+function strayMarksIn(tokens: readonly Token[], context: ParseContext): number[] {
+  const lines = new Set<number>();
+  const divs: number[] = [];
+  let unclosed = false;
+  const isBlank = (run: Token | undefined): boolean =>
+    run?.type === "inline" &&
+    (run.children ?? []).every(
+      (child) =>
+        (child.type === "text" && child.content.trim() === "") ||
+        (child.type === "html_inline" && child.content.startsWith("</")),
+    );
+  const visit = (run: readonly Token[], above: number): void => {
+    let line = above;
+    for (const [at, token] of run.entries()) {
+      if (token.map !== null) line = token.map[0] + 1;
+      const marked = isMarked(attributesOf(token));
+      if (token.type === "div_open") {
+        if ((token.meta as { closed?: boolean } | null)?.closed !== true) unclosed = true;
+        if (marked || WRITTEN_MARK.test(token.info)) divs.push(line);
+      }
+      if (token.type === "table_open") {
+        for (const lost of surplusMarks(run, at, context.table)) lines.add(lost);
+      }
+      const holder = /^(?:paragraph|heading|t[dh])_open$/.test(token.type);
+      const written =
+        (/^(?:text|html_block)$/.test(token.type) &&
+          WRITTEN_MARK.test(token.content.replace(/<!--[\s\S]*?-->/g, ""))) ||
+        WRITTEN_MARK.test(token.type === "div_open" || token.type === "fence" ? token.info : "") ||
+        SHOWN_ATTRIBUTES.some((name) => WRITTEN_MARK.test(token.attrGet(name) ?? ""));
+      const lost = marked && (!context.read.has(token) || (holder && isBlank(run[at + 1])));
+      // A div may write its whole attribute block as its info, and that is read.
+      const read = token.type === "div_open" && token.info.trim().startsWith("{");
+      if (lost || (written && !read)) lines.add(line);
+      visit(token.children ?? [], line);
+      const meta = token.meta as { id?: number; label?: string } | null;
+      if (token.type !== "footnote_ref" || meta?.id === undefined || meta.label !== undefined) {
+        continue;
+      }
+      const note = context.env.footnotes?.list?.[meta.id];
+      visit(note?.tokens ?? [], line);
+      if (note?.owner && isMarked(attributesOf(note.owner)) && !context.read.has(note.owner)) {
+        lines.add(line);
+      }
+    }
+  };
+  visit(tokens, 1);
+  if (unclosed) for (const line of divs) lines.add(line);
+  return [...lines].sort((a, b) => a - b);
 }
 
 /** How many lines a run of text holds. */

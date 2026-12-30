@@ -22,6 +22,8 @@ import attrs from "markdown-it-attrs";
 import bracketedSpans from "markdown-it-bracketed-spans";
 import footnote from "markdown-it-footnote";
 
+import { WRITTEN_MARK } from "./tree";
+
 /** `:` — the fence character of a Pandoc fenced div. */
 const COLON = 0x3a;
 
@@ -132,6 +134,7 @@ const pandocDivs: PluginSimple = (md) => {
     const open = state.push("div_open", "div", 1);
     open.markup = ":".repeat(opening.length);
     open.info = opening.params;
+    open.meta = { closed: closeLine < endLine };
     open.map = [startLine, Math.min(closeLine + 1, endLine)];
     md.block.tokenize(state, startLine + 1, closeLine);
     const close = state.push("div_close", "div", -1);
@@ -270,12 +273,23 @@ const nestedAttributes: PluginSimple = (md) => {
   const apply = attributeRule();
   type Make = new (type: string, tag: string, nesting: -1 | 0 | 1) => Token;
   const read = (Token: Make, owner: Token, children: Token[]): Token[] => {
+    // Only where a mark is written. Braces are ordinary words in a caption or
+    // a note, and were kept as such before this rule existed.
+    if (!children.some((child) => child.type === "text" && WRITTEN_MARK.test(child.content))) {
+      descend(Token, children);
+      return children;
+    }
     const inline = new Token("inline", "", 0);
     inline.children = children;
     inline.content = children.map((child) => child.content).join("");
     const open = new Token("paragraph_open", "p", 1);
     apply({ tokens: [open, inline, new Token("paragraph_close", "p", -1)] });
-    for (const [name, value] of open.attrs ?? []) owner.attrJoin(name, value);
+    for (const [name, value] of open.attrs ?? []) {
+      if (name === "class") owner.attrJoin(name, value);
+      // Beside any mark the owner has, never joined to it: joining two marks
+      // would add their audiences up, where both have to hold.
+      else if (name === "variant") owner.attrPush([name, value]);
+    }
     descend(Token, inline.children);
     return inline.children;
   };
@@ -297,6 +311,32 @@ const nestedAttributes: PluginSimple = (md) => {
 };
 
 /**
+ * Inline notes, each with a number of its own.
+ *
+ * The plugin numbers a note only after it has read what the note holds, so a
+ * note inside a note took the same number and the outer one then held itself
+ * (`iss-2612302136385809`). The number is taken first here.
+ */
+const numberedNotes: PluginSimple = (md) => {
+  md.inline.ruler.at("footnote_inline", (state, silent) => {
+    const start = state.pos;
+    if (state.src.slice(start, start + 2) !== "^[") return false;
+    const end = md.helpers.parseLinkLabel(state, start + 1);
+    if (end < 0) return false;
+    if (!silent) {
+      const env = state.env as { footnotes?: { list?: { content: string; tokens: Token[] }[] } };
+      const list = ((env.footnotes ??= {}).list ??= []);
+      const note = { content: state.src.slice(start + 2, end), tokens: [] as Token[] };
+      const id = list.push(note) - 1;
+      md.inline.parse(note.content, md, state.env, note.tokens);
+      state.push("footnote_ref", "", 0).meta = { id };
+    }
+    state.pos = end + 1;
+    return true;
+  });
+};
+
+/**
  * The one configured instance. Stateless between parses; the env is not.
  */
 export const markdown = new MarkdownIt({ html: true, typographer: false, linkify: false })
@@ -304,6 +344,7 @@ export const markdown = new MarkdownIt({ html: true, typographer: false, linkify
   .use(attrsPlugin)
   .use(nestedAttributes)
   .use(footnotePlugin)
+  .use(numberedNotes)
   .use(pandocDivs)
   .use(citations);
 

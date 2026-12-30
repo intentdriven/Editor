@@ -229,6 +229,13 @@ export interface Chapter {
   readonly blocks: readonly Block[];
   /** Definitions by label; an inline note's label is the number it was given. */
   readonly footnotes: Readonly<Record<string, FootnoteDefinition>>;
+  /**
+   * The one-based lines holding a variant mark that is attached to nothing.
+   *
+   * What such a mark was meant to hide is still in the tree, for everyone, so
+   * a publish refuses the chapter rather than guess what it was.
+   */
+  readonly strayMarks?: readonly number[];
 }
 
 /** Attributes with nothing set. */
@@ -243,6 +250,20 @@ export function hasClass(
 ): boolean {
   return node.attributes.classes.includes(name);
 }
+
+/**
+ * Whether an attribute set marks its node for a variant.
+ *
+ * `variant=` alone is a mark too. An author who left out the class, or
+ * mistyped it, named an audience, and reading that as "everyone" would publish
+ * what they were addressing to one.
+ */
+export function isMarked(attributes: Attributes): boolean {
+  return attributes.classes.includes("variant") || attributes.pairs["variant"] !== undefined;
+}
+
+/** A variant mark as an author types one, for finding it in plain text. */
+export const WRITTEN_MARK = /\{[^{}]*(?:\.variant\b|\bvariant\s*=)/i;
 
 /**
  * Read a `{#id .class key="value"}` attribute block.

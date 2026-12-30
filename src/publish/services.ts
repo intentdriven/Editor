@@ -125,6 +125,7 @@ export async function documentForPublish(
   const prefix = documentRoot.endsWith("/") ? documentRoot : `${documentRoot}/`;
   const inputs = [];
   const missing: string[] = [];
+  const stray: string[] = [];
   for (const chapter of chapters) {
     const relative = chapter.path.startsWith(prefix)
       ? chapter.path.slice(prefix.length)
@@ -136,11 +137,21 @@ export async function documentForPublish(
       missing.push(relative);
       continue;
     }
-    inputs.push({ path: relative, chapter: parseChapter(text) });
+    const parsed = parseChapter(text);
+    for (const line of parsed.strayMarks ?? []) stray.push(`${relative}, line ${String(line)}`);
+    inputs.push({ path: relative, chapter: parsed });
   }
   if (missing.length > 0) {
     throw new Error(
       `These chapters could not be read, so nothing was published: ${missing.join(", ")}`,
+    );
+  }
+  // What such a mark was meant to hide would go to everyone.
+  if (stray.length > 0) {
+    throw new Error(
+      `These variant marks are attached to nothing, so nothing was published: ${stray.join("; ")}. ` +
+        "Put each one at the end of what it marks, or put the passage in a `.variant` div. " +
+        "To show a mark as text, write it as code.",
     );
   }
   const variant = variantFor(metadata);
