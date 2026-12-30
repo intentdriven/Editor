@@ -14,7 +14,7 @@ cites the record it reports.
 ### Changed
 
 - **The app is called Towncat.** The window, the menu, the sidebar, the dialogs and the guides say so. Its settings stay where they are, because the identifier the system knows it by is unchanged.
-- **It says that it is experimental**, beside its name in the sidebar and in the About window.
+- **It says that it is experimental**, on its icon, beside its name in the sidebar and in the About window. The icon is the cat.
 - **Switching chapter asks nothing.** The chapter keeps its unsaved edits and is still marked unsaved; quitting, opening something else and `C-x C-k` ask as before. (iss-2609111123510084)
 
 ### Fixed
