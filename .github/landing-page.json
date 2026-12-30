@@ -1,0 +1,8 @@
+{
+  "highlight": "One file, two views",
+  "footer": [
+    { "label": "Documentation", "file": "docs/README.md" },
+    { "label": "Your first talk", "file": "docs/tutorial-your-first-talk.md" },
+    { "label": "Changelog", "file": "CHANGELOG.md" }
+  ]
+}
