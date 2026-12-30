@@ -43,8 +43,9 @@ import {
 import { escapeText } from "../core/render/html";
 import { readingKeysDataScript } from "../core/render/reading-keys";
 import { renderSlides } from "../core/render/slides";
-import type { Block, Chapter, Inline } from "../core/tree";
-import { walkChapterBlocks } from "../core/tree";
+import type { Chapter } from "../core/tree";
+import { walkChapterBlocks, walkInlines } from "../core/tree";
+import { chapterInVariant } from "../core/variant";
 
 /** A text file to write into the version folder. */
 export interface BuiltFile {
@@ -153,7 +154,7 @@ export function assetPlan(
   const refusals: BuildRefusal[] = [];
   const claimed = new Map<string, string>();
   for (const input of tree.chapters) {
-    for (const reference of chapterReferences(input.chapter, variant)) {
+    for (const reference of chapterReferences(chapterInVariant(input.chapter, variant))) {
       const resolved = resolveReference(input.path, reference);
       if (resolved === null) {
         refusals.push({
@@ -294,12 +295,9 @@ export function createAssetResolver(
 }
 
 /** Every asset reference one chapter makes, in source order. */
-function chapterReferences(chapter: Chapter, variant: string): string[] {
+function chapterReferences(chapter: Chapter): string[] {
   const references: string[] = [];
   for (const block of walkChapterBlocks(chapter)) {
-    if (!belongsTo(block, variant)) {
-      continue;
-    }
     if (block.image) {
       references.push(block.image.src);
     }
@@ -318,37 +316,12 @@ function chapterReferences(chapter: Chapter, variant: string): string[] {
     if (block.kind !== "image") {
       // An image paragraph carries its reference on the block; walking its
       // inlines as well would count the same file twice.
-      references.push(...inlineReferences(block.inlines, variant));
+      for (const inline of walkInlines(block.inlines)) {
+        if (inline.kind === "image" && inline.src) references.push(inline.src);
+      }
     }
   }
   return references;
-}
-
-/**
- * Every picture the inline nodes refer to, in this variant.
- *
- * `walkInlines` would flatten a `.variant` span into its neighbours, so a
- * picture the author marked out of this variant would be copied into it: the
- * renderers filter that span out, and the copies have to agree with them.
- */
-function inlineReferences(nodes: readonly Inline[], variant: string): string[] {
-  const references: string[] = [];
-  for (const node of nodes) {
-    const variants = node.variants ?? [];
-    if (variants.length > 0 && !variants.includes(variant)) {
-      continue;
-    }
-    if (node.kind === "image" && node.src) {
-      references.push(node.src);
-    }
-    references.push(...inlineReferences(node.children, variant));
-  }
-  return references;
-}
-
-/** Whether a block belongs to the variant being published. */
-function belongsTo(block: Block, variant: string): boolean {
-  return block.variants.length === 0 || block.variants.includes(variant);
 }
 
 /**
@@ -628,10 +601,18 @@ export function composeArticle(
 
 /** Render one variant's article and deck. */
 export function renderVariant(
-  tree: DocumentSource,
+  source: DocumentSource,
   variant: string,
   options: RenderOptions,
 ): RenderedVariant {
+  // Filtered once, before the citations are numbered and the contents list is
+  // drawn: a reader of one variant is told nothing about another.
+  const tree: DocumentSource = {
+    chapters: source.chapters.map((input) => ({
+      ...input,
+      chapter: chapterInVariant(input.chapter, variant),
+    })),
+  };
   const citations = citationsFor(tree, options.bibliography, "article");
   const deckCitations = citationsFor(tree, options.bibliography);
 

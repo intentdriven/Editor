@@ -34,6 +34,7 @@ import {
 import { buildDeck } from "./core/deck";
 import { parseChapter } from "./core/parse";
 import { DECK_CONFIG, renderSlides } from "./core/render/slides";
+import { chapterInVariant, variantOrDefault } from "./core/variant";
 import { inShell, pendingDeck, readAsset, readBibliography, type DeckSource } from "./doctree";
 import Reveal, { type RevealEngine } from "./vendor/reveal/reveal.esm.js";
 
@@ -420,7 +421,7 @@ export async function readAssets(
  * rather than an error: presenting a chapter never stops over a citation, the
  * same "ordinary document" rule every other rendering follows.
  */
-async function citationsFor(text: string): Promise<CitationResolution> {
+async function citationsFor(text: string, variant: string): Promise<CitationResolution> {
   let bibliography: string | null;
   try {
     bibliography = await readBibliography();
@@ -429,7 +430,10 @@ async function citationsFor(text: string): Promise<CitationResolution> {
     return EMPTY_RESOLUTION;
   }
   if (bibliography === null) return EMPTY_RESOLUTION;
-  return resolveCitations([parseChapter(text)], parseBibliography(bibliography));
+  return resolveCitations(
+    [chapterInVariant(parseChapter(text), variant)],
+    parseBibliography(bibliography),
+  );
 }
 
 /**
@@ -510,11 +514,11 @@ export function mountDeck(
 /** Build and show the deck the shell is holding. */
 export async function show(source: DeckSource, started: boolean): Promise<boolean> {
   const assets = await readAssets(source.text, source.chapterPath);
-  const citations = await citationsFor(source.text);
-  document.title = source.chapterTitle;
   // The document's default variant, which is the one a publish builds: the
   // deck at the lectern is the deck at the link, blocks and all.
-  const variant = source.variant === "" ? null : source.variant;
+  const variant = variantOrDefault(source.variant);
+  const citations = await citationsFor(source.text, variant);
+  document.title = source.chapterTitle;
   return mountDeck(
     document,
     deckFragment(source.text, dataResolver(assets), variant, citations),

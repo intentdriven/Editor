@@ -9,6 +9,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import { parseChapter } from "../core/parse";
+import { DEFAULT_VARIANT } from "../core/variant";
 
 import type {
   DeployCheck,
@@ -58,23 +59,6 @@ export interface PublishReaders {
    */
   readBibliography?(): Promise<string | null>;
 }
-
-/**
- * The variant a document with no declared `variants:` publishes and exports
- * under.
- *
- * `C-x C-n` writes a document with no `variants:` at all
- * (`itd-2609051402191319` AC3), and the tutorial that starts there could not
- * be completed: `documentForPublish` refused every such document outright
- * (review round one, Fable F4). A document that names none is its own one
- * variant, so this is the name that single variant publishes and exports
- * under — an ordinary entry in `document.yaml`'s `variant_tokens:` map, the
- * same as any variant a document does declare, so it needs no change to the
- * shell's identity minting (`src-tauri/src/publish/mod.rs::mint_identity`)
- * or the site's link shape, which was never keyed by a variant's name in the
- * first place, only by its own opaque token (`iss-2609070642219301`).
- */
-const DEFAULT_VARIANT = "default";
 
 /**
  * Which variant a publish or an export runs under, or the refusal that

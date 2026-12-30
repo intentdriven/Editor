@@ -26,12 +26,12 @@ import { analyseEggs, validOpeningBlock, type EggAnalysis } from "../eggs";
 import { outlineOf, slugify, type OutlineNode } from "../outline";
 import { hasClass, walkChapterBlocks, type Block, type Chapter, type FootnoteDefinition, type Inline } from "../tree";
 import { walkInlines } from "../tree";
+import { chapterInVariant } from "../variant";
 import {
   attributes,
   classAttribute,
   escapeAttribute,
   escapeText,
-  inlineInVariant,
   renderCommonBlock,
   renderFigure,
   renderInlines,
@@ -95,12 +95,6 @@ export interface ArticleOptions {
 /** The anchor a footnote's marker points at. */
 function footnoteHrefWith(prefix: string): (label: string) => string {
   return (label: string) => `#${prefix}fn-${label}`;
-}
-
-/** Whether a block belongs to the variant being rendered. */
-function inVariant(block: Block, variant: string | null): boolean {
-  if (variant === null || block.variants.length === 0) return true;
-  return block.variants.includes(variant);
 }
 
 /** The contents list, from the outline the sidebar reads. */
@@ -250,7 +244,6 @@ function prefixed(nodes: readonly OutlineNode[], prefix: string): OutlineNode[] 
 /** One article rendering, with the state a chapter's footnotes need. */
 interface Article {
   readonly context: RenderContext;
-  readonly variant: string | null;
   readonly anchors: ReadonlyMap<number, string>;
   /** What every id this chapter writes is prefixed with. */
   readonly idPrefix: string;
@@ -446,7 +439,6 @@ function inlineMarginNotes(block: Block, article: Article): string {
   const notes: string[] = [];
   const prefix = escapeAttribute(article.idPrefix);
   for (const node of walkInlines(block.inlines)) {
-    if (!inlineInVariant(node, article.variant)) continue;
     if (node.kind === "citation") {
       notes.push(...citationMarginNotes(node, article));
     } else if (node.kind === "footnote-inline") {
@@ -536,7 +528,6 @@ function renderOneBlock(block: Block, article: Article): string {
  */
 function renderBlocks(blocks: readonly Block[], article: Article): string {
   return blocks
-    .filter((block) => inVariant(block, article.variant))
     .map((block) => renderOneBlock(block, article) + inlineMarginNotes(block, article))
     .join("");
 }
@@ -593,11 +584,14 @@ function renderColumnsInFlow(block: Block, article: Article): string {
  * them is printed at the foot of the page.
  */
 export function renderArticle(
-  chapter: Chapter,
+  source: Chapter,
   resolve: Resolver = pathResolver(),
   options: ArticleOptions = {},
 ): string {
   const variant = options.variant ?? null;
+  // Filtered before anything is read from it, so the headings, the notes and
+  // the easter eggs below are this variant's alone.
+  const chapter = chapterInVariant(source, variant);
   const idPrefix = options.idPrefix ?? "";
   const eggs = analyseEggs(chapter);
   const eggLabels = new Map([...eggs.matched].map(([id, match]) => [id, match.label]));
@@ -611,7 +605,6 @@ export function renderArticle(
       citations: options.citations,
       eggLabels,
     },
-    variant,
     anchors: anchorsByLine(chapter, idPrefix),
     idPrefix,
     chapter,
