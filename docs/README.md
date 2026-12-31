@@ -12,9 +12,9 @@ kind of thing, so you always know which to open.
 
 Learning-oriented. Start here if you have not used Towncat before.
 
-- [Your first talk](tutorial-your-first-talk.md) — open one of the bundled
-  examples, edit it with a few chords, insert a divider, project it, and dry-run
-  a publish. About twenty minutes.
+- [Your first talk](tutorial-your-first-talk.md) — create a document, edit it
+  with a few chords, insert a divider, project it, and dry-run a publish. About
+  twenty minutes.
 
 ## How-to guides
 

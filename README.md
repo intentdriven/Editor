@@ -2,11 +2,80 @@
   <img src=".github/assets/editor.png" width="116" height="116" alt="Ink, a black and white cat with a red bow tie">
   <h1>Towncat</h1>
   <p><strong>Write the words. Keep the Markdown.</strong></p>
-  <!-- web:tagline -->
-  <p>A lightweight text editor for abcd-managed repositories.</p>
-  <!-- /web:tagline -->
-  <p><a href="https://intentdriven.sh/Towncat/">Project page</a> · <a href="#example">Try a note</a> · <a href="#native-preview">Native preview</a> · <a href="#presentations">Presentations</a> · <a href="docs/README.md">Documentation</a></p>
+  <p>A lightweight Markdown editor for notes and presentations.</p>
+  <p><a href="#download">Download</a> · <a href="#example">Example</a> · <a href="#build-from-source">Build from source</a> · <a href="docs/README.md">Documentation</a> · <a href="#the-next-version">The next version</a></p>
 </div>
+
+Towncat turns the same Markdown files into an article you can read and a slide
+deck you can present. You write with Emacs keys, and your text stays in plain
+files on your Mac.
+
+**Version 0.5.0 is experimental.** A native app is planned to replace it as
+0.6.0.
+
+## Download
+
+1. Download `Towncat.zip` from the
+   [0.5.0 release](https://github.com/intentdriven/Towncat/releases/tag/v0.5.0)
+   and unpack it.
+2. Open Towncat. macOS blocks it the first time, because the app is not signed
+   with a paid Apple certificate.
+3. Open **System Settings > Privacy & Security**, find the message about Towncat
+   and choose **Open Anyway**.
+
+The app is built on macOS 15 for Macs with Apple silicon and for Intel Macs.
+Older versions of macOS are untested. The release page lists the known faults.
+
+## Example
+
+Save this note as plain text in a file called `harbour.md`. In Towncat, press `C-x C-o`, choose **A single
+file** and pick it. `C` is the Control key.
+
+```markdown
+# A morning at the harbour
+
+The **first ferry** leaves at *seven*. Meet by the clock
+above the ticket office.
+
+## What to bring
+
+- Pack the field notebook
+- Bring a flask of tea
+- Sketch the lighthouse from the deck
+```
+
+| Press | To |
+|---|---|
+| `C-c C-v` | read it as an article |
+| `C-c C-p` | present it as slides; `s` shows the speaker notes |
+| `C-c C-e` | export the article or the slides as a folder |
+| `C-x C-s` | save |
+| `C-h b` | see every key |
+
+The article shows the whole note. In the slides, each heading here becomes a
+slide, and the text below it becomes your speaker notes. For a longer walk
+through the app, start with [Your first talk](docs/tutorial-your-first-talk.md).
+
+## Build from source
+
+You need Node.js 24, Rust and the Xcode command line tools.
+
+```sh
+git clone https://github.com/intentdriven/Towncat.git
+cd Towncat
+npm install
+npm run tauri dev
+```
+
+## The next version
+
+Towncat 0.6.0 is planned as a native app. It is not released, and its code is
+not in this repository yet. This is how its
+[project page](https://intentdriven.sh/Towncat/) introduces it:
+
+<!-- web:tagline -->
+A lightweight text editor for abcd-managed repositories.
+<!-- /web:tagline -->
 
 <!-- web:intro -->
 
@@ -15,56 +84,9 @@ keep track of abcd-managed repositories.
 
 <!-- /web:intro -->
 
-## Example
-
-![The harbour note in Towncat on Mac, with the outline on the left and formatting controls below the page](.github/assets/harbour.png)
-
-Paste this note into a new Markdown document.
-
-```markdown
-# A morning at the harbour
-
-The **first ferry** leaves at *seven*. Meet by the clock
-above the ticket office.
-
-- Pack the field notebook
-- Bring a flask of tea
-- Sketch the lighthouse from the deck
-```
-
-With **Live Preview** on, the heading, emphasis and list appear as you write.
-Choose **Show Markdown Source** to edit the punctuation, then **Show Formatted
-Markdown** to read the page again. Both views use the same file.
-
-## Native preview
-
-The [native writing app](docs/how-to/use-the-native-editor.md) opens plain text,
-Markdown and Org files. The preview requires Xcode 27 and macOS, iPadOS or iOS 27.
-
-The native preview includes `native/Editor.xcodeproj`. The public GitHub
-checkout contains the presentation editor. From the folder containing the
-native preview checkout, run
-
-```sh
-open Editor/native/Editor.xcodeproj
-```
-
-Select the **Editor** scheme and press **⌘R**. For device signing and a sample
-project, see [Test on iPhone and iPad](docs/how-to/test-editor-on-iphone-and-ipad.md).
-
-## Presentations
-
-The separate presentation editor turns the same Markdown into an article or
-a slide deck. It is Towncat 0.5.0, and it is experimental: the native app is
-planned to replace it as 0.6.0. Clone the public repository to explore the
-examples.
-
-```sh
-git clone https://github.com/intentdriven/Towncat.git
-```
-
-Start with [Your first talk](docs/tutorial-your-first-talk.md) or
-[preview an article](docs/how-to-preview-and-read-the-article.md).
+Its guides are here to read ahead; they need the native app's code:
+[write in the native app](docs/how-to/use-the-native-editor.md) and
+[run it on an iPhone or iPad](docs/how-to/test-editor-on-iphone-and-ipad.md).
 
 ## Project
 
